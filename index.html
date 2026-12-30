@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Chevrolet Celta 2012</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;font:14px "Segoe UI",system-ui,sans-serif;color:#eef1f6;
+  background:radial-gradient(ellipse 90% 70% at 50% 45%,#3a4252 0%,#1a1e27 55%,#0b0d11 100%)}
+canvas{display:block;position:relative;cursor:grab}
+canvas:active{cursor:grabbing}
+header{position:fixed;top:32px;left:40px;pointer-events:none;z-index:1}
+header small{display:block;letter-spacing:.45em;font-size:12px;color:#d9b45a;font-weight:600}
+header h1{margin:4px 0 0;font-size:54px;font-weight:200;letter-spacing:-.01em;line-height:1}
+header h1 b{font-weight:700}
+header p{margin:8px 0 0;color:#8e97a8}
+.dock{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px);
+  padding:12px 20px;border-radius:22px;background:#ffffff12;border:1px solid #ffffff1f;backdrop-filter:blur(14px);box-shadow:0 18px 50px #0008}
+.group{display:flex;gap:8px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:8px 14px;border-radius:999px;transition:.2s}
+button:hover{background:#ffffff1a}
+button.on{background:#eef1f6;color:#12151b;font-weight:600}
+button[data-color]{width:28px;height:28px;padding:0;border:1px solid #ffffff55}
+button[data-color]:hover{transform:scale(1.15)}
+button[data-color].on{box-shadow:0 0 0 2px #12151b,0 0 0 4px #d9b45a}
+#colorName{min-width:64px;color:#aab3c3}
+.panel{position:fixed;right:22px;top:50%;transform:translateY(-50%);width:196px;max-height:calc(100% - 190px);overflow:auto;padding:14px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff1f;backdrop-filter:blur(14px);box-shadow:0 18px 50px #0008;z-index:1}
+.panel h2{margin:4px 4px 8px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:#d9b45a}
+.panel h2:not(:first-child){margin-top:16px}
+.panel div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.panel button{border:1px solid #ffffff22;border-radius:10px;padding:7px 4px;font-size:13px}
+.panel .wide{grid-column:span 2}
+.menu{display:none}
+button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+@media(max-width:900px){
+  .menu{display:block;position:fixed;top:18px;right:14px;z-index:2;border:1px solid #ffffff33;background:#ffffff14;backdrop-filter:blur(14px)}
+  .panel{display:none;top:auto;bottom:calc(var(--dock,130px) + 18px);right:8px;left:8px;width:auto;transform:none;max-height:40vh;padding:10px}
+  body.open .panel{display:block}
+  .panel h2{margin:2px 4px 6px}.panel h2:not(:first-child){margin-top:8px}
+  .panel div{grid-template-columns:repeat(4,1fr)}
+  .panel button{font-size:12px;padding:8px 2px}
+}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;letter-spacing:.3em;text-transform:uppercase;color:#aab3c3;transition:opacity .6s;pointer-events:none}
+#loading.gone{opacity:0}
+@media(max-width:700px){header{top:18px;left:20px}header h1{font-size:36px}header p{display:none}.dock{gap:8px;bottom:8px;padding:10px 8px;bottom:calc(8px + env(safe-area-inset-bottom))}.dock .group{gap:4px}.dock button:not([data-color]){padding:7px 9px;font-size:13px}#colorName{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <small>CHEVROLET</small>
+  <h1><b>Celta</b> 2012</h1>
+  <p>Arraste para girar · role para aproximar</p>
+</header>
+<div id="loading">Carregando</div>
+<button class="menu" id="menu" aria-expanded="false">Luzes e portas</button>
+<aside class="panel">
+  <h2>Luzes</h2>
+  <div>
+    <button data-light="farol">Farol</button>
+    <button data-light="milha">Milha</button>
+    <button data-light="seta:E">◀ Seta</button>
+    <button data-light="seta:D">Seta ▶</button>
+    <button data-light="seta:alerta" class="wide">▲ Pisca-alerta</button>
+    <button data-light="freio" class="wide">Luz de freio</button>
+  </div>
+  <h2>Abrir</h2>
+  <div>
+    <button data-open="portaDE">Diant. esq.</button>
+    <button data-open="portaDD">Diant. dir.</button>
+    <button data-open="portaTE">Tras. esq.</button>
+    <button data-open="portaTD">Tras. dir.</button>
+    <button data-open="capo">Capô</button>
+    <button data-open="malas">Porta-malas</button>
+    <button data-open="tudo" class="wide">Abrir / fechar tudo</button>
+  </div>
+</aside>
+<nav class="dock">
+  <div class="group">
+    <button data-color="#b9bec4" data-metal="0.75" title="Prata" class="on"></button>
+    <button data-color="#f4f5f6" data-metal="0.15" title="Branco"></button>
+    <button data-color="#101114" title="Preto"></button>
+    <button data-color="#b3101c" title="Vermelho"></button>
+    <button data-color="#10429a" title="Azul"></button>
+    <button data-color="#e3a400" title="Amarelo"></button>
+    <span id="colorName">Prata</span>
+  </div>
+  <div class="group">
+    <button data-view="geral">Geral</button>
+    <button data-view="frente">Frente</button>
+    <button data-view="lado">Lado</button>
+    <button data-view="traseira">Traseira</button>
+    <button id="spin">⟳ Girar</button>
+  </div>
+</nav>
+<script src="realista.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

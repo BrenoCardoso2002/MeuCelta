@@ -1,0 +1,156 @@
+/* Monta o carro articulado, as luzes e os botoes. */
+import * as THREE from 'three';
+import {PANELS, split, toGroup, doorShape} from './pecas.js';
+import {engine, trunk, brakes} from './mecanica.js';
+
+const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
+  portaDD:{at:[0.87,0,-0.90], axis:'y', open:1.05},
+  portaDE:{at:[-0.87,0,-0.90], axis:'y', open:-1.05},
+  portaTD:{at:[0.89,0,0.37], axis:'y', open:1.0},
+  portaTE:{at:[-0.89,0,0.37], axis:'y', open:-1.0},
+  capo:{at:[0,1.02,-1.155], axis:'x', open:0.78},
+  malas:{at:[0,1.56,1.58], axis:'x', open:-1.25},
+};
+
+export function assemble(scene, meshes){
+  const parts = split(meshes), pivots = {}, lamps = {}, root = new THREE.Group();
+  root.add(toGroup(parts.corpo), engine(), trunk(), brakes());
+  for(const name in PANELS){
+    if(HINGES[name]){
+      const h = HINGES[name], pivot = new THREE.Group(), inner = toGroup(parts[name]);
+      pivot.position.set(...h.at); inner.position.set(-h.at[0], -h.at[1], -h.at[2]);
+      inner.traverse(o => o.userData.panel = name);
+      pivot.add(inner); root.add(pivot); pivots[name] = {pivot, inner, ...h, k:0, target:0};
+    } else {
+      // cada lente ganha copia propria do material para poder acender sozinha
+      const mats = [];
+      const g = toGroup(parts[name], m => { const c = m.clone(); c.userData.base = {color:c.color.clone(), opacity:c.opacity}; mats.push(c); return c; });
+      // a lente traseira acompanha a carroceria (nao a tampa)
+      root.add(g); lamps[name] = {mats, box:new THREE.Box3().setFromObject(g)};
+    }
+  }
+  // forro interno das portas
+  const trim = new THREE.MeshStandardMaterial({color:0x26282d, roughness:0.85, side:THREE.DoubleSide});
+  for(const [name, i, s] of [['portaDD',0,1],['portaDE',0,-1],['portaTD',1,1],['portaTE',1,-1]]){
+    const geo = new THREE.ShapeGeometry(new THREE.Shape(doorShape[i].map(([z,y]) => new THREE.Vector2(z,y))));
+    const p = geo.attributes.position;
+    for(let k = 0; k < p.count; k++) p.setXYZ(k, s*0.83, p.getY(k), p.getX(k));
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, trim); m.userData.panel = name; pivots[name].inner.add(m);
+  }
+  // haste do capo
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.62,8), new THREE.MeshStandardMaterial({color:0x999ca2, metalness:0.9, roughness:0.3}));
+  rod.position.set(0.52,0.98,-1.93); rod.rotation.x = -0.12; rod.visible = false; root.add(rod);
+  scene.add(root); root.updateMatrixWorld(true);
+
+  /* --- luzes --- */
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    const r = g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(0.18,'rgba(255,255,255,.55)'); r.addColorStop(1,'rgba(255,255,255,0)');
+    g.fillStyle = r; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
+  const ray = new THREE.Raycaster();
+  function surface(x, y, front){ // acha a face do para-choque/lente naquele ponto
+    ray.set(new THREE.Vector3(x,y,front ? -6 : 6), new THREE.Vector3(0,0,front ? 1 : -1));
+    const hit = ray.intersectObject(root, true)[0];
+    return new THREE.Vector3(x, y, (hit ? hit.point.z : (front ? -2.15 : 2.15)) + (front ? -0.025 : 0.025));
+  }
+  function glow(pos, color, size){
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false}));
+    s.position.copy(pos); s.scale.setScalar(size); s.visible = false; scene.add(s); return s;
+  }
+  function pool(x, z, w, d, color){ // mancha de luz no chao
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w,d), new THREE.MeshBasicMaterial({map:glowTex, color, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:0.55, toneMapped:false}));
+    m.rotation.x = -Math.PI/2; m.position.set(x,0.006,z); m.visible = false; scene.add(m); return m;
+  }
+  const lights = {};
+  const both = f => [-1,1].map(f);
+  lights.farol = {glows:both(s => glow(surface(s*0.63,0.69,true), 0xfff1cf, 0.55)), pools:both(s => pool(s*0.7,-4.1,1.7,4.2,0xfff1cf))};
+  lights.milha = {glows:both(s => glow(surface(s*0.80,0.32,true), 0xf4f8ff, 0.36)), pools:both(s => pool(s*1.1,-3.1,1.8,2.0,0xdde8ff))};
+  lights.setas = {};
+  for(const [s,k] of [[-1,'E'],[1,'D']]) lights.setas[k] = {glows:[glow(surface(s*0.83,0.70,true), 0xff9500, 0.34), glow(surface(s*0.70,1.03,false), 0xff9500, 0.34)], pools:[pool(s*1.05,-2.4,1.0,1.0,0xff8800), pool(s*1.0,2.45,1.0,1.0,0xff8800)]};
+  lights.freio = {glows:both(s => glow(surface(s*0.72,0.90,false), 0xff1408, 0.46)), pools:both(s => pool(s*0.7,2.85,1.5,1.7,0xff1005))};
+
+  // brake light: terceira luz de freio no alto do vidro traseiro, presa na tampa
+  const brakeLight = new THREE.Group(), led = new THREE.MeshStandardMaterial({color:0x7a0a0a, roughness:0.25, emissive:0x000000});
+  brakeLight.add(new THREE.Mesh(new THREE.BoxGeometry(0.23,0.038,0.022), new THREE.MeshStandardMaterial({color:0x101012, roughness:0.5})));
+  const lens = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.022,0.012), led); lens.position.z = 0.009; brakeLight.add(lens);
+  const halo = glow(new THREE.Vector3(0,0,0.035), 0xff0000, 0.34); halo.scale.set(0.46,0.2,1); brakeLight.add(halo);
+  ray.set(new THREE.Vector3(0,1.465,6), new THREE.Vector3(0,0,-1));
+  const glassHit = ray.intersectObject(pivots.malas.inner, true)[0];
+  brakeLight.position.set(0, 1.465, (glassHit ? glassHit.point.z : 1.72) + 0.008);
+  brakeLight.traverse(o => o.userData.panel = 'malas');
+  pivots.malas.inner.add(brakeLight);
+
+  // placa generica (CELTA nao tem formato de placa real); a original foi apagada do modelo
+  const plateTex = (() => { const c = document.createElement('canvas'); c.width = 800; c.height = 260; const g = c.getContext('2d');
+    g.fillStyle = '#f2f2ef'; g.fillRect(0,0,800,260); g.fillStyle = '#123c9c'; g.fillRect(0,0,800,62);
+    g.strokeStyle = '#222'; g.lineWidth = 10; g.strokeRect(5,5,790,250);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = 'bold 40px Arial'; g.fillText('BRASIL',400,35);
+    g.fillStyle = '#17181a'; g.font = 'bold 150px "Arial Narrow", Arial'; g.fillText('CELTA',400,166,720);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+  const plateMat = new THREE.MeshStandardMaterial({map:plateTex, roughness:0.5, envMapIntensity:0.5});
+  const plate = (y, z, tiltX, turnY) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(0.405,0.14), plateMat);
+    m.rotation.order = 'YXZ'; m.rotation.set(tiltX, turnY, 0); m.position.set(0, y, z);
+    return m;
+  };
+  const frontPlate = plate(0.41, -2.346, 0, Math.PI), rearPlate = plate(0.84, 2.232, -0.178, 0);
+  rearPlate.userData.panel = 'malas';
+  root.add(frontPlate); pivots.malas.inner.add(rearPlate);
+
+  function paintLens(name, color, power){
+    for(const m of lamps[name].mats){
+      const {color:base, opacity} = m.userData.base;
+      m.emissive.set(color).multiplyScalar(power); m.color.copy(base); m.opacity = opacity;
+      if(power > 0){ m.color.lerp(new THREE.Color(color), 0.7); m.opacity = Math.max(opacity, 0.85); }
+    }
+  }
+  const state = {farol:false, milha:false, freio:false, seta:null}; // seta: 'E' | 'D' | 'alerta'
+  let t0 = performance.now();
+  function refresh(now){
+    const blink = Math.floor((now - t0) / 380) % 2 === 0;
+    const show = (l, on) => [...l.glows, ...l.pools].forEach(o => o.visible = on);
+    show(lights.farol, state.farol); show(lights.milha, state.milha); show(lights.freio, state.freio);
+    halo.visible = state.freio; led.emissive.set(state.freio ? 0xff0000 : 0x000000).multiplyScalar(1.1);
+    for(const k of ['E','D']){
+      const on = blink && (state.seta === k || state.seta === 'alerta');
+      show(lights.setas[k], on);
+      paintLens('setaF'+k, 0xff9500, on ? 1.6 : 0); paintLens('setaT'+k, 0xff9500, on ? 1.6 : 0);
+      paintLens('farol'+k, 0xfff3d6, state.farol ? 1.5 : 0);
+      paintLens('freio'+k, 0xff1005, state.freio ? 1.4 : state.farol ? 0.45 : 0); // lanterna fraca junto com o farol
+    }
+  }
+
+  /* --- botoes e clique --- */
+  const buttons = [...document.querySelectorAll('[data-light],[data-open]')];
+  const sync = () => buttons.forEach(b => {
+    const l = b.dataset.light, o = b.dataset.open;
+    const on = l ? (l.startsWith('seta:') ? state.seta === l.slice(5) : state[l])
+                 : o === 'tudo' ? Object.values(pivots).every(p => p.target) : !!pivots[o].target;
+    b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on);
+  });
+  const toggle = name => { pivots[name].target = pivots[name].target ? 0 : 1; sync(); };
+  buttons.forEach(b => b.onclick = () => {
+    const l = b.dataset.light, o = b.dataset.open;
+    if(l){
+      if(l.startsWith('seta:')){ state.seta = state.seta === l.slice(5) ? null : l.slice(5); t0 = performance.now(); }
+      else state[l] = !state[l];
+    } else if(o === 'tudo'){ const v = Object.values(pivots).every(p => p.target) ? 0 : 1; Object.values(pivots).forEach(p => p.target = v); }
+    else return toggle(o);
+    sync();
+  });
+
+  let last = performance.now();
+  return {
+    root, toggle,
+    panelAt(raycaster){ const h = raycaster.intersectObject(root, true)[0]; return h?.object.userData.panel; },
+    update(){
+      const now = performance.now(), dt = Math.min(0.1, (now - last)/1000); last = now;
+      for(const p of Object.values(pivots)){
+        p.k += Math.sign(p.target - p.k) * Math.min(Math.abs(p.target - p.k), dt*1.3);
+        p.pivot.rotation[p.axis] = p.open * p.k*p.k*(3-2*p.k);
+      }
+      rod.visible = pivots.capo.k > 0.98;
+      refresh(now);
+    },
+  };
+}
