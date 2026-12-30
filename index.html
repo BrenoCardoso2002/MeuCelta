@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Chevrolet Celta 2012</title>
+<title>Meu Celta</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;height:100vh;height:100dvh;overflow:hidden;font:14px "Segoe UI",system-ui,sans-serif;color:#eef1f6;
@@ -41,6 +41,9 @@ button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:m
   .panel div{grid-template-columns:repeat(4,1fr)}
   .panel button{font-size:12px;padding:8px 2px}
 }
+.versions{display:inline-flex;gap:4px;margin-top:12px;padding:4px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff1f;pointer-events:auto}
+@media(max-width:700px){header p{display:none}.versions{margin-top:10px}.versions button{padding:6px 12px;font-size:13px}}
+button:disabled{opacity:.35;cursor:default;background:transparent}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;letter-spacing:.3em;text-transform:uppercase;color:#aab3c3;transition:opacity .6s;pointer-events:none}
 #loading.gone{opacity:0}
 @media(max-width:700px){header{top:18px;left:20px}header h1{font-size:36px}header p{display:none}.dock{gap:8px;bottom:8px;padding:10px 8px;bottom:calc(8px + env(safe-area-inset-bottom))}.dock .group{gap:4px}.dock button:not([data-color]){padding:7px 9px;font-size:13px}#colorName{display:none}}
@@ -49,8 +52,12 @@ button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:m
 <body>
 <header>
   <small>CHEVROLET</small>
-  <h1><b>Celta</b> 2012</h1>
-  <p>Arraste para girar · role para aproximar</p>
+  <h1 id="title"><b>Celta</b> Life</h1>
+  <p id="years">Geração 2006–2011</p>
+  <div class="versions">
+    <button data-version="life">Life</button>
+    <button data-version="2012">2012</button>
+  </div>
 </header>
 <div id="loading">Carregando</div>
 <button class="menu" id="menu" aria-expanded="false">Luzes e portas</button>
@@ -81,8 +88,6 @@ button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:m
     <button data-color="#f4f5f6" data-metal="0.15" title="Branco"></button>
     <button data-color="#101114" title="Preto"></button>
     <button data-color="#b3101c" title="Vermelho"></button>
-    <button data-color="#10429a" title="Azul"></button>
-    <button data-color="#e3a400" title="Amarelo"></button>
     <span id="colorName">Prata</span>
   </div>
   <div class="group">

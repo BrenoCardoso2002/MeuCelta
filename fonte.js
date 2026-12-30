@@ -21,7 +21,7 @@ controls.maxPolarAngle = Math.PI * 0.49; // nao passa por baixo do chao
 controls.autoRotateSpeed = 0.9;
 
 /* materiais pelo nome que veio do SketchUp */
-const paint = new THREE.MeshPhysicalMaterial({color:0xb9bec4, metalness:0.75, roughness:0.32, clearcoat:1, clearcoatRoughness:0.04, side:THREE.DoubleSide});
+const paint = new THREE.MeshPhysicalMaterial({name:'Matte__FFFFFFFF_pintura', color:0xb9bec4, metalness:0.75, roughness:0.32, clearcoat:1, clearcoatRoughness:0.04, side:THREE.DoubleSide});
 function upgrade(old){
   const n = old.name, base = {name:n, color:old.color, side:THREE.DoubleSide};
   if(n.startsWith('Matte__FFFFFFFF')) return paint;
@@ -127,6 +127,16 @@ function start(){
   target.set(0, size.y*0.42, 0);
   shadow(size.z*2.6, size.z*2.6, [[0,'rgba(120,135,160,.35)'],[0.55,'rgba(70,80,100,.16)'],[1,'rgba(0,0,0,0)']], -0.004);
   shadow(size.x*1.55, size.z*1.3, [[0,'rgba(0,0,0,.85)'],[0.55,'rgba(0,0,0,.6)'],[1,'rgba(0,0,0,0)']], 0.001);
+  const nomes = {life:['Life','2006–2011'], '2012':['','2012']};
+  const buttons = [...document.querySelectorAll('[data-version]')];
+  const choose = v => {
+    rig.setVersion(v);
+    buttons.forEach(b => b.classList.toggle('on', b.dataset.version === v));
+    $('title').innerHTML = '<b>Celta</b> ' + (nomes[v][0] ? nomes[v][0] : nomes[v][1]);
+    $('years').textContent = nomes[v][0] ? 'Geração ' + nomes[v][1] : 'Frente reestilizada';
+  };
+  buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
+  choose('life');
   go('geral', true); spin(true);
   renderer.setAnimationLoop(() => {
     if(flight){

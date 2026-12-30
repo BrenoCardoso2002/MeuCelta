@@ -15,7 +15,21 @@ const hood  = [top([[365,265],[365,635],[200,616],[90,596],[55,550],[45,450],[55
 const hatch = [rear([[452,72],[948,72],[1010,228],[982,300],[418,300],[390,228]]), rear([[418,300],[982,300],[982,474],[418,474]])];
 
 const isLens = n => !n.startsWith('Matte__FFFFFFFF');
+const paintOnly = n => n.startsWith('Matte__FFFFFFFF');
+const disc = (z,y,r) => Array.from({length:12}, (_,i) => [z + r*Math.cos(i*Math.PI/6), y + r*Math.sin(i*Math.PI/6)]);
+// maçanetas (elipses medidas na vista lateral): pretas no Life
+const oval = (z,y,a,b) => Array.from({length:16}, (_,i) => [z + a*Math.cos(i*Math.PI/8), y + b*Math.sin(i*Math.PI/8)]);
+const handle = (z,y,s) => ({polys:[oval(z,y,0.118,0.062)], axes:[2,1], test:c => s*c.x > 0.8, only:paintOnly});
 export const PANELS = {
+  macDD:handle(0.168,0.832,1), macDE:handle(0.168,0.832,-1), macTD:handle(1.332,0.905,1), macTE:handle(1.332,0.905,-1),
+  // pecas que mudam conforme a versao (os retrovisores vem antes para nao irem junto com a porta)
+  retroD:{polys:[rect(-0.86,0.96,-0.42,1.2)], axes:[2,1], test:c => c.x > 0.925, only:paintOnly, moves:false},
+  retroE:{polys:[rect(-0.86,0.96,-0.42,1.2)], axes:[2,1], test:c => c.x < -0.925, only:paintOnly},
+  paraF:{polys:[rect(-1.1,0,1.1,0.566)], axes:[0,1], test:c => c.z < -1.75, only:paintOnly},
+  paraT:{polys:[rect(-1.1,0,1.1,0.668)], axes:[0,1], test:c => c.z > 1.95, only:paintOnly},
+  vhce:{polys:[rect(0.39,0.712,0.6,0.764)], axes:[0,1], test:c => c.z > 2.15, only:n => n === '__auto_4' || n === 'emblema_verde' || n === 'Matte__FF141414'},
+  emblemaF:{polys:[rect(-0.16,0.6,0.16,0.76)], axes:[0,1], test:c => c.z < -2.0, only:n => n === '__auto_3'},
+  liga:{polys:[disc(-1.466,0.334,0.262), disc(1.648,0.334,0.262)], axes:[2,1], test:c => Math.abs(c.x) > 0.66, only:n => n === '__auto_4' || n === '__auto_3'},
   portaDD:{polys:frontDoor, axes:[2,1], moves:true, test:c => c.x > 0.6},
   portaDE:{polys:frontDoor, axes:[2,1], moves:true, test:c => c.x < -0.6},
   portaTD:{polys:rearDoor,  axes:[2,1], moves:true, test:c => c.x > 0.6},
@@ -76,7 +90,7 @@ export function split(meshes){
         for(const panel of list){
           if(!rest.length || !panel.test(c) || (panel.only && !panel.only(mat.name))) continue;
           // o acabamento preto tem triangulos compridos que entram no interior: so vai junto se couber inteiro
-          if(!/^(Matte__FFFFFFFF|Translucent|emblema)/.test(mat.name) && panel.moves && !tri.every(p => panel.test({x:p[0], y:p[1], z:p[2]}) &&
+          if(!/^(Translucent|emblema)/.test(mat.name) && panel.moves && !tri.every(p => panel.test({x:p[0], y:p[1], z:p[2]}) &&
              panel.polys.some((poly, pi) => inside2d(poly, panel.signs[pi], p[panel.axes[0]], p[panel.axes[1]])))) continue;
           panel.polys.forEach((poly, pi) => {
             const next = [];

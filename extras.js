@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {PANELS, split, toGroup, doorShape} from './pecas.js';
 import {engine, trunk, brakes} from './mecanica.js';
+import {versions} from './versoes.js';
 
 const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
   portaDD:{at:[0.87,0,-0.90], axis:'y', open:1.05},
@@ -13,9 +14,11 @@ const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
 };
 
 export function assemble(scene, meshes){
-  const parts = split(meshes), pivots = {}, lamps = {}, root = new THREE.Group();
+  const parts = split(meshes), pivots = {}, lamps = {}, pieces = {paraF:[], paraT:[], retro:[], liga:[], emblemaF:[], vhce:[]}, root = new THREE.Group();
   root.add(toGroup(parts.corpo), engine(), trunk(), brakes());
   for(const name in PANELS){
+    if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
+    if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
     if(HINGES[name]){
       const h = HINGES[name], pivot = new THREE.Group(), inner = toGroup(parts[name]);
       pivot.position.set(...h.at); inner.position.set(-h.at[0], -h.at[1], -h.at[2]);
@@ -29,6 +32,12 @@ export function assemble(scene, meshes){
       root.add(g); lamps[name] = {mats, box:new THREE.Box3().setFromObject(g)};
     }
   }
+  for(const [retro, porta] of [['retroD','portaDD'],['retroE','portaDE'],['macDD','portaDD'],['macDE','portaDE'],['macTD','portaTD'],['macTE','portaTE']]){
+    const g = toGroup(parts[retro]); pieces.retro.push(...g.children);
+    g.traverse(o => o.userData.panel = porta); pivots[porta].inner.add(g);
+  }
+  const vhce = toGroup(parts.vhce); pieces.vhce.push(...vhce.children);
+  vhce.traverse(o => o.userData.panel = 'malas'); pivots.malas.inner.add(vhce);
   // forro interno das portas
   const trim = new THREE.MeshStandardMaterial({color:0x26282d, roughness:0.85, side:THREE.DoubleSide});
   for(const [name, i, s] of [['portaDD',0,1],['portaDE',0,-1],['portaTD',1,1],['portaTE',1,-1]]){
@@ -120,6 +129,8 @@ export function assemble(scene, meshes){
     }
   }
 
+  const setVersion = versions(root, pivots.malas.inner, pieces, brakeLight);
+
   /* --- botoes e clique --- */
   const buttons = [...document.querySelectorAll('[data-light],[data-open]')];
   const sync = () => buttons.forEach(b => {
@@ -142,6 +153,12 @@ export function assemble(scene, meshes){
   let last = performance.now();
   return {
     root, toggle,
+    setVersion(v){
+      setVersion(v);
+      const b = document.querySelector('[data-light="milha"]');
+      b.disabled = v === 'life'; b.title = b.disabled ? 'O Life não tem farol de milha' : '';
+      if(b.disabled){ state.milha = false; sync(); }
+    },
     panelAt(raycaster){ const h = raycaster.intersectObject(root, true)[0]; return h?.object.userData.panel; },
     update(){
       const now = performance.now(), dt = Math.min(0.1, (now - last)/1000); last = now;
