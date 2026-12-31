@@ -13,7 +13,7 @@ import {bootParts} from './malas.js';
 import {antennas} from './antena.js';
 import {LIFT, lowerWheels} from './altura.js';
 import {warpZ, warpBuckets, quarter} from './duasportas.js';
-import {modParts} from './mods.js';
+import {modParts, juntar} from './mods.js';
 
 const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
   portaDD:{at:[0.87,0,-0.90], axis:'y', open:1.05},
@@ -40,16 +40,17 @@ export function assemble(parent, meshes, doors = 4){
     warpBuckets(parts);
   }
   if(doors === 2){ const paint = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF')); root.add(quarter(parts.corpo.get(paint), paint)); }
-  lowerWheels(parts);
+  const rodas = new THREE.Group(); // tudo que fica no chao quando a altura muda
+  rodas.add(toGroup(lowerWheels(parts))); root.add(rodas);
   const antenna = antennas(parts.corpo); // antes de montar o corpo
   clearMirrors(parts);
   const volante = steering(parts.corpo);
   const body = toGroup(parts.corpo);
   const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
-  root.add(body, engine(), exhaust(), freios, wheelWells(), volante.group);
+  root.add(body, engine(), exhaust(), wheelWells(), volante.group); rodas.add(freios);
   for(const name in PANELS){
     if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
-    if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
+    if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); (name === 'liga' ? rodas : root).add(g); continue; }
     if(doors === 2 && /^portaT/.test(name)) continue;
     if(hinges[name]){
       const h = hinges[name], pivot = new THREE.Group(), inner = toGroup(parts[name]);
@@ -171,14 +172,14 @@ export function assemble(parent, meshes, doors = 4){
     }
   }
 
-  const setTrim = versions(root, pivots.malas.inner, pieces, brakeLight);
+  const setTrim = versions(root, pivots.malas.inner, pieces, brakeLight, rodas);
   const pecas = modParts(root, scene);
   let ligadas = new Set();
   const applyVersion = (v, original) => {
     setTrim(v, original); volante.set(v !== '2012', ligadas.has('volante'), ligadas.has('bancos'));
     root.traverse(o => { if(o.name === 'filtro') o.visible = !ligadas.has('motor'); });
   };
-  const sport = sportWheels(); sport.group.position.y = -LIFT; root.add(sport.group); // depois das medicoes da frente
+  const sport = sportWheels(); sport.group.position.y = -LIFT; juntar(sport.group); rodas.add(sport.group); // depois das medicoes da frente
   let current = 'life', wheel = 'original';
   const refreshWheels = () => { applyVersion(current, wheel === 'original'); sport.set(wheel); if(scene.position.y) pecas.set(ligadas, current); };
   const milha = () => { // o Life so tem farol de milha quando ele e instalado
@@ -219,6 +220,12 @@ export function assemble(parent, meshes, doors = 4){
   return {
     root, toggle, doors, setAntenna:antenna.set,
     setWheel(name){ wheel = name; refreshWheels(); },
+    // cm em relacao ao original: a carroceria sobe ou desce, rodas e freios ficam no chao
+    setAltura(cm){
+      const d = cm/100;
+      scene.position.y = LIFT + d; rodas.position.y = -d; pecas.altura(d);
+      for(const l of [lights.farol, lights.milha, lights.freio, ...Object.values(lights.setas)]) l.pools.forEach(p => p.position.y = 0.006 - LIFT - d);
+    },
     // o carro montado fica guardado: trocar de 4 para 2 portas depois so liga e desliga
     show(on){
       scene.visible = on;
@@ -235,6 +242,7 @@ export function assemble(parent, meshes, doors = 4){
       ligadas = new Set(novas); refreshWheels(); milha();
       if(abrir){ pivots.malas.target = 1; sync(); }
     },
+    vivo:() => !!state.seta || Object.values(pivots).some(p => p.k !== p.target), // algo se mexendo ou piscando
     panelAt(raycaster){ const h = raycaster.intersectObject(root, true)[0]; return h?.object.userData.panel; },
     update(){
       const now = performance.now(), dt = Math.min(0.1, (now - last)/1000); last = now;

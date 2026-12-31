@@ -1,6 +1,7 @@
 /* pecas de modificacao, todas desenhadas aqui. Cada uma e um grupo que liga e desliga.
    Coordenadas do modelo (y sem o LIFT). */
 import * as THREE from 'three';
+import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {depthMap} from './depth.js';
 import {LIFT} from './altura.js';
 
@@ -36,6 +37,22 @@ function faixa(xs, zs, perfil, mat){
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
   const flat = g.toNonIndexed(); flat.computeVertexNormals();
   return new THREE.Mesh(flat, mat);
+}
+
+/* junta as malhas de mesmo material de um grupo parado: o mesmo desenho com muito menos chamadas */
+export function juntar(grupo){
+  grupo.updateMatrixWorld(true);
+  const inv = grupo.matrixWorld.clone().invert(), lotes = new Map(), malhas = [];
+  grupo.traverse(o => o.isMesh && malhas.push(o));
+  for(const o of malhas){
+    const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+    for(const nome of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(nome)) g.deleteAttribute(nome);
+    if(!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count*2), 2));
+    g.clearGroups(); g.applyMatrix4(inv.clone().multiply(o.matrixWorld));
+    (lotes.get(o.material) || lotes.set(o.material, []).get(o.material)).push(g);
+  }
+  grupo.clear();
+  for(const [mat, gs] of lotes) grupo.add(new THREE.Mesh(mergeGeometries(gs), mat));
 }
 
 export function modParts(root, scene){
@@ -165,6 +182,7 @@ export function modParts(root, scene){
     g.fillStyle = '#e9edf2'; g.beginPath(); g.arc(128,122,17,0,7); g.fill(); });
   const lenteMilha = new THREE.MeshStandardMaterial({map:lenteTex, emissiveMap:lenteTex, emissive:0x000000, metalness:0.35, roughness:0.18, side:THREE.DoubleSide});
   const vidro = new THREE.MeshPhysicalMaterial({color:0xffffff, transparent:true, opacity:0.14, roughness:0.02, clearcoat:1, envMapIntensity:2, depthWrite:false});
+  for(const n of PECAS) juntar(G[n]); // o que nao muda com a versao (os outros grupos ainda estao vazios)
   const frente = {}, lentes = {}; let feito = null;
   function contorno(map, xs, y, padrao){ // z da superficie em cada x, sem buracos nem saltos
     let z = padrao;
@@ -214,12 +232,13 @@ export function modParts(root, scene){
         add(anel, tor(0.055,0.0068), aceso, 0,0,-0.016);
         add(anel, new THREE.PlaneGeometry(0.2,0.2), halo, 0,0,-0.019, 0, Math.PI);
       }
-      for(const n in g) G[n].add(g[n]);
+      for(const n in g){ G[n].add(g[n]); juntar(g[n]); }
     }
     for(const v in frente) for(const n in frente[v]) frente[v][n].visible = v === versao;
   }
 
   return {
+    altura(d){ G.bico.position.y = G.pinca.position.y = -d; }, // ficam na roda
     lentes:versao => lentes[versao], // onde brilha o milha instalado
     aceso(on, milha){
       projetor.emissive.set(on ? 0xfff2d0 : 0x000000).multiplyScalar(1.3);

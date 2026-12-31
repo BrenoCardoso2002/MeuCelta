@@ -69,7 +69,9 @@ const inside2d = (poly, sign, u, v, slack=0.035) => poly.every((a,i) => { const 
 export function split(meshes){
   const out = {corpo:new Map()};
   Object.keys(PANELS).forEach(k => out[k] = new Map());
-  const list = Object.entries(PANELS).map(([name,p]) => ({name, ...p, signs:p.polys.map(winding)}));
+  const caixa = poly => { const u = poly.map(p => p[0]), v = poly.map(p => p[1]); return [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)]; };
+  const list = Object.entries(PANELS).map(([name,p]) => ({name, ...p, signs:p.polys.map(winding), caixas:p.polys.map(caixa)}));
+  const longe = (piece, [u,v], [a,b,c,d]) => piece.every(p => p[u] < a) || piece.every(p => p[u] > b) || piece.every(p => p[v] < c) || piece.every(p => p[v] > d);
   const emit = (name, mat, poly) => {
     let b = out[name].get(mat); if(!b) out[name].set(mat, b = {pos:[], nor:[]});
     for(let i = 1; i + 1 < poly.length; i++) for(const p of [poly[0], poly[i], poly[i+1]]){ b.pos.push(p[0],p[1],p[2]); b.nor.push(p[3],p[4],p[5]); }
@@ -111,6 +113,7 @@ export function split(meshes){
           panel.polys.forEach((poly, pi) => {
             const next = [];
             for(let piece of rest){
+              if(longe(piece, panel.axes, panel.caixas[pi])){ next.push(piece); continue; }
               const left = [];
               for(let e = 0; e < poly.length && piece.length > 2; e++){
                 const [inside, outside] = cut(piece, poly[e], poly[(e+1) % poly.length], panel.axes, panel.signs[pi]);

@@ -89,6 +89,17 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
   .panel{bottom:calc(var(--dock,0px) + var(--badge,8px) + 60px + env(safe-area-inset-bottom))}
   body.no-dock .panel{bottom:calc(var(--badge,10px) + 54px + env(safe-area-inset-bottom))}
 }
+/* no celular o desfoque por cima do 3D pesa muito: fundo solido no lugar */
+@media(pointer:coarse){
+  .dock,.panel,.toolbar,.seats,body.inside .versions{backdrop-filter:none;background:#1c2029ee}
+}
+/* altura do carro (so no Montar o meu) */
+.ride{flex-wrap:wrap;justify-content:center}
+.ride input{width:160px;accent-color:#d9b45a;cursor:pointer}
+.ride p{margin:0 6px;min-width:128px;text-align:center;line-height:1.25}
+.ride b{display:block}
+.ride small{display:block;color:#aab3c3;font-size:12px}
+.ride #lei{color:#ff8a80}
 #wait{position:fixed;left:50%;top:42%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:4px solid #ffffff22;border-top-color:#d9b45a;animation:gira .8s linear infinite;pointer-events:none;z-index:2}
 @keyframes gira{to{transform:rotate(360deg)}}
 </style>
@@ -173,6 +184,7 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
     <button data-tab="cor" class="on">Cor do carro</button>
     <button data-tab="rodas" hidden>Rodas</button>
     <button data-tab="antena" hidden>Antena</button>
+    <button data-tab="altura" hidden>Altura</button>
     <button data-tab="vistas">Vistas</button>
   </div>
   <div class="group" data-sec="cor">
@@ -197,6 +209,11 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
       <button data-fin="#101114" title="Antena preta" class="on"></button>
       <button data-fin="#b3101c" title="Antena vermelha"></button>
     </span>
+  </div>
+  <div class="group ride" data-sec="altura" hidden>
+    <input id="ride" type="range" min="-6" max="3" step="0.5" value="0" aria-label="Altura do carro">
+    <p><b id="vao">11,5 cm do chão</b><small id="delta">altura original</small><small id="lei" hidden>abaixo do mínimo legal (10 cm)</small></p>
+    <button id="rideReset">Original</button>
   </div>
   <div class="group" data-sec="vistas" hidden>
     <button data-view="geral">Geral</button>

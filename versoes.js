@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {depthMap} from './depth.js';
 import {LIFT} from './altura.js';
 
-export function versions(root, malas, pieces, brakeLight){
+export function versions(root, malas, pieces, brakeLight, rodas){
   const std = (color, metalness, roughness) => new THREE.MeshStandardMaterial({color, metalness, roughness, side:THREE.DoubleSide});
   const chrome = std(0xe8eaee,1,0.18), dark = std(0x08090a,0.2,0.75), plastic = std(0x41444a,0,0.8), gold = std(0xe6b94a,0.55,0.32), silver = std(0xb9bdc3,0.7,0.38);
   const map = depthMap(root, true);
@@ -103,7 +103,7 @@ export function versions(root, malas, pieces, brakeLight){
     wheels.add(w);
   }
   wheels.position.y = -LIFT;
-  root.add(wheels);
+  rodas.add(wheels);
 
   const trim = [...pieces.paraF, ...pieces.paraT, ...pieces.retro].map(m => ({m, paint:m.material}));
   return function set(version, original = true){ // 'life' | '2012'; original = rodas de fabrica

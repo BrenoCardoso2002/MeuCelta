@@ -4,13 +4,14 @@ import {ColladaLoader} from 'three/examples/jsm/loaders/ColladaLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {gunzipSync, strFromU8} from 'fflate';
 import {assemble} from './extras.js';
-import {LIFT} from './altura.js';
+import {LIFT, VAO_FABRICA, VAO_MINIMO} from './altura.js';
 import {PECAS} from './mods.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.debug.checkShaderErrors = false; // a checagem trava a abertura esperando a placa de video
 document.body.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -54,9 +55,15 @@ function upgrade(old){
   return new THREE.MeshStandardMaterial({...base, metalness:0.25, roughness:0.4});
 }
 
-function loadCar(){
-  const bytes = Uint8Array.from(atob(window.REALISTA), c => c.charCodeAt(0));
-  const car = new ColladaLoader().parse(strFromU8(gunzipSync(bytes)), '').scene;
+async function unpack(){
+  const raw = atob(window.REALISTA), bytes = new Uint8Array(raw.length);
+  for(let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  delete window.REALISTA; // solta os 6 MB do texto
+  if(!window.DecompressionStream) return strFromU8(gunzipSync(bytes)); // navegador antigo
+  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+function loadCar(xml){
+  const car = new ColladaLoader().parse(xml, '').scene;
   const done = new Map();
   const convert = m => done.get(m) || done.set(m, upgrade(m)).get(m);
   car.traverse(o => {
@@ -79,9 +86,21 @@ function shadow(w, d, stops, y){
 /* tres modos: o carro original, o modificado pronto (so muda a roda e a cor da antena)
    e o montado, em que cada item liga e desliga */
 let modo = 'original', rodaPronta = 'grafite';
-const montagem = {pecas:new Set(), wheel:'original', antenna:'original'};
-const atual = () => modo === 'original' ? {pecas:new Set(), wheel:'original', antenna:'original'}
-  : modo === 'mod' ? {pecas:new Set(PECAS), wheel:rodaPronta, antenna:'tubarao'} : montagem;
+const ALTURA_MOD = 0; // cm em relacao ao original no carro modificado pronto
+const montagem = {pecas:new Set(), wheel:'original', antenna:'original', altura:0};
+const atual = () => modo === 'original' ? {pecas:new Set(), wheel:'original', antenna:'original', altura:0}
+  : modo === 'mod' ? {pecas:new Set(PECAS), wheel:rodaPronta, antenna:'tubarao', altura:ALTURA_MOD} : montagem;
+
+const cm = v => v.toLocaleString('pt-BR', {maximumFractionDigits:1});
+/* sobe ou desce o carro e diz quanto fica do chao */
+function altura(v){
+  rig.setAltura(v);
+  const vao = VAO_FABRICA + v;
+  $('ride').value = v; $('vao').textContent = cm(vao) + ' cm do chão';
+  $('delta').textContent = v ? cm(Math.abs(v)) + ' cm ' + (v < 0 ? 'mais baixo' : 'mais alto') : 'altura original';
+  $('lei').hidden = vao >= VAO_MINIMO;
+  redesenhar();
+}
 const rigs = {};
 let busy = false, rig = null, allMeshes = null, version = 'life', fin = ['#101114', 0.45];
 const target = new THREE.Vector3(), size = new THREE.Vector3();
@@ -105,7 +124,17 @@ function go(name, instant){
 }
 function spin(on){ controls.autoRotate = on; $('spin').classList.toggle('on', on); }
 
+/* so desenha quando algo muda: parado, o celular descansa (menos calor, menos engasgo) */
+let sujo = 3;
+const redesenhar = () => { sujo = 3; };
+for(const t of ['pointerdown','pointerup','click','keydown','wheel']) addEventListener(t, redesenhar, {capture:true, passive:true});
+addEventListener('pointermove', e => e.buttons && redesenhar(), {capture:true, passive:true});
+document.addEventListener('visibilitychange', redesenhar);
+renderer.domElement.addEventListener('webglcontextrestored', redesenhar);
+controls.addEventListener('change', redesenhar);
+
 function resize(){
+  redesenhar();
   if(seat){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); return; } renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight;
   // com o painel a direita, desloca o carro um pouco para a esquerda
   // no celular, sobe o carro quando a gaveta de controles esta aberta
@@ -198,8 +227,8 @@ function greenE(car){
   green.applyMatrix4(new THREE.Matrix4().copy(car.matrixWorld).invert()); car.add(green); car.updateMatrixWorld(true);
 }
 
-function start(){
-  const car = loadCar();
+function start(xml){
+  const car = loadCar(xml);
   car.updateMatrixWorld(true);
   const box = new THREE.Box3();
   car.traverse(o => o.isMesh && box.expandByObject(o));
@@ -235,7 +264,7 @@ function start(){
     // primeira vez: o carro some e a rodinha gira enquanto monta (ela gira mesmo com a pagina ocupada)
     busy = true; $('wait').hidden = false;
     requestAnimationFrame(() => setTimeout(() => {
-      try{ swap(); rig.update(); renderer.render(scene, camera); } finally { busy = false; $('wait').hidden = true; }
+      try{ swap(); rig.update(); renderer.render(scene, camera); } finally { busy = false; $('wait').hidden = true; redesenhar(); }
     }, 30));
   });
   buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
@@ -271,11 +300,12 @@ function start(){
       if(k === 1) flight = null;
     }
     fechado.value = rig.update() && !seat;
+    if(flight || rig.vivo()) redesenhar();
     // longe do carro, afasta o plano de corte: no celular a profundidade tem pouca precisao
     // e o acabamento de dentro vazava pela lataria em pontinhos
     if(!seat){ const near = Math.max(0.25, camera.position.distanceTo(controls.target) - 6); if(Math.abs(near - camera.near) > 0.05){ camera.near = near; camera.updateProjectionMatrix(); } }
-    if(seat){ camera.position.set(...SEATS[seat]); camera.position.y += LIFT; camera.rotation.set(pitch, yaw, 0, 'YXZ'); } else controls.update();
-    renderer.render(scene, camera);
+    if(seat){ camera.position.set(...SEATS[seat]); camera.position.y += LIFT + atual().altura/100; camera.rotation.set(pitch, yaw, 0, 'YXZ'); } else controls.update();
+    if(sujo > 0){ sujo--; renderer.render(scene, camera); }
   });
   chrome();
   $('loading').classList.add('gone');
@@ -299,7 +329,12 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
   menu.querySelectorAll('[data-sec]').forEach(s => s.hidden = s.dataset.sec !== b.dataset.tab);
   resize();
 });
-renderer.domElement.addEventListener('pointermove', e => { if(!e.buttons) renderer.domElement.style.cursor = panelUnder(e) ? 'pointer' : ''; });
+// testar o clique no carro inteiro custa dezenas de ms: so quando o mouse para
+let parou = 0;
+renderer.domElement.addEventListener('pointermove', e => {
+  clearTimeout(parou);
+  if(!e.buttons && e.pointerType === 'mouse') parou = setTimeout(() => renderer.domElement.style.cursor = panelUnder(e) ? 'pointer' : '', 140);
+});
 
 controls.addEventListener('start', () => { flight = null; spin(false); document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on')); });
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
@@ -316,6 +351,8 @@ document.querySelectorAll('[data-color]').forEach(b => {
     $('colorName').textContent = b.title;
   };
 });
+$('ride').oninput = () => { if(rig){ montagem.altura = +$('ride').value; altura(montagem.altura); } };
+$('rideReset').onclick = () => { if(rig){ montagem.altura = 0; altura(0); } };
 document.querySelectorAll('[data-wheel]').forEach(b => b.onclick = () => {
   if(modo === 'mod') rodaPronta = b.dataset.wheel; else montagem.wheel = b.dataset.wheel;
   aplicar();
@@ -324,18 +361,18 @@ document.querySelectorAll('[data-wheel]').forEach(b => b.onclick = () => {
 function aplicar(){
   if(!rig) return;
   const a = atual(), marca = (sel, f) => document.querySelectorAll(sel).forEach(b => { const on = f(b); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  rig.setMods(a.pecas); rig.setWheel(a.wheel); rig.setAntenna(a.antenna, ...fin);
+  rig.setMods(a.pecas); rig.setWheel(a.wheel); rig.setAntenna(a.antenna, ...fin); altura(a.altura);
   marca('[data-mod]', b => b.dataset.mod === modo);
   marca('[data-peca]', b => a.pecas.has(b.dataset.peca));
   marca('[data-wheel]', b => b.dataset.wheel === a.wheel);
   marca('[data-antenna]', b => b.dataset.antenna === a.antenna);
   document.querySelectorAll('[data-antenna]').forEach(b => b.hidden = modo !== 'montar');
   $('finColors').hidden = a.antenna !== 'tubarao';
-  for(const [tab, some, volta] of [['rodas', modo === 'original', 'cor'], ['antena', modo === 'original', 'cor'], ['pecas', modo !== 'montar', 'luzes']]){
+  for(const [tab, some, volta] of [['rodas', modo === 'original', 'cor'], ['antena', modo === 'original', 'cor'], ['pecas', modo !== 'montar', 'luzes'], ['altura', modo !== 'montar', 'cor']]){
     const b = document.querySelector(`[data-tab="${tab}"]`); b.hidden = some;
     if(some && b.classList.contains('on')) document.querySelector(`[data-tab="${volta}"]`).click();
   }
   resize();
 }
 $('spin').onclick = () => { leave(); spin(!controls.autoRotate); };
-setTimeout(() => { try { start(); } catch(e) { console.error(e); $('loading').textContent = 'Não consegui carregar o carro: ' + e.message; } }, 60);
+setTimeout(() => unpack().then(start).catch(e => { console.error(e); $('loading').textContent = 'Não consegui carregar o carro: ' + e.message; }), 60);
