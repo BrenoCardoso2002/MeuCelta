@@ -55,6 +55,10 @@ export function cleanInterior(parts){
     if(corpo){ corpo.pos = corpo.pos.concat(volta.pos); corpo.nor = corpo.nor.concat(volta.nor); }
     b.pos = fica.pos; b.nor = fica.nor;
   }
+  // forro preto da caixa de roda que atravessava o pneu: encosta para dentro
+  for(const [mat, b] of parts.corpo) if(mat.name === 'int_caixa')
+    for(let i = 0; i < b.pos.length; i += 3){ const x = b.pos[i], y = b.pos[i+1], z = b.pos[i+2];
+      if(Math.abs(x) > 0.7 && [-1.466, 1.648].some(w => Math.hypot(z - w, y - 0.219) < 0.39)) b.pos[i] = Math.sign(x) * 0.7; }
   // na tampa: so acompanha o que esta colado na lataria ou no vidro dela
   const near = new Map(), key = (x,y) => Math.round(x/0.08) + ',' + Math.round(y/0.08);
   for(const [mat, b] of parts.malas) if(/^(Matte__FFFFFFFF|Translucent)/.test(mat.name))

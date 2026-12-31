@@ -50,10 +50,10 @@ export function brakes(){
 /* forro das caixas de roda: tampa o miolo bagunçado do modelo atras das rodas */
 export function wheelWells(){
   const g = new THREE.Group(), black = new THREE.MeshBasicMaterial({color:0x08080a, side:THREE.DoubleSide});
-  const r = 0.412, from = -0.3, arc = Math.PI + 0.6;
+  const r = 0.412, from = 0.42, arc = Math.PI - 0.84;
   for(const s of [-1,1]) for(const z of [-1.466, 1.648]){
     add(g, new THREE.CylinderGeometry(r, r, 0.19, 48, 1, true, from, arc), black, s*0.755, 0.334, z, 0, 0, Math.PI/2);
-    add(g, new THREE.CircleGeometry(r, 48, from, arc), black, s*0.66, 0.334, z, 0, Math.PI/2);
+    add(g, new THREE.CircleGeometry(r, 48, -0.12, Math.PI + 0.24), black, s*0.66, 0.334, z, 0, Math.PI/2);
   }
   return g;
 }

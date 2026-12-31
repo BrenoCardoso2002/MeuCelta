@@ -7,6 +7,7 @@ const FROM = [-0.95, 0.38, 1.62], TO = [-0.95, 0.68, 1.62]; // coluna central: 0
 const clamp = v => Math.max(0, Math.min(1, v));
 export function warpZ(x, y, z){
   if(z <= FROM[0] || z >= FROM[2]) return z;
+  if(Math.abs(x) > 0.915 && y > 0.95 && y < 1.22 && z < -0.4) return z; // o retrovisor nao estica junto com a porta
   const i = z < FROM[1] ? 0 : 1, to = TO[i] + (z - FROM[i]) / (FROM[i+1] - FROM[i]) * (TO[i+1] - TO[i]);
   const lateral = clamp((Math.abs(x) - (0.57 - 0.05*clamp((y - 1.0)/0.15))) / 0.06);
   const roda = clamp((Math.hypot(z - 1.648, y - 0.334) - 0.37) / 0.05);

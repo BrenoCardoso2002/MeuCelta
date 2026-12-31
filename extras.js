@@ -42,10 +42,10 @@ export function assemble(parent, meshes, doors = 4){
   lowerWheels(parts);
   const antenna = antennas(parts.corpo); // antes de montar o corpo
   clearMirrors(parts);
-  const rim = steering(parts.corpo);
+  const volante = steering(parts.corpo);
   const body = toGroup(parts.corpo);
   const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
-  root.add(body, engine(), freios, wheelWells(), rim);
+  root.add(body, engine(), freios, wheelWells(), volante.group);
   for(const name in PANELS){
     if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
     if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
@@ -163,7 +163,8 @@ export function assemble(parent, meshes, doors = 4){
     }
   }
 
-  const applyVersion = versions(root, pivots.malas.inner, pieces, brakeLight);
+  const setTrim = versions(root, pivots.malas.inner, pieces, brakeLight);
+  const applyVersion = (v, original) => { setTrim(v, original); volante.set(v !== '2012'); };
   const sport = sportWheels(); sport.group.position.y = -LIFT; root.add(sport.group); // depois das medicoes da frente
   let current = 'life', wheel = 'original';
   const refreshWheels = () => { applyVersion(current, wheel === 'original'); sport.set(wheel); };

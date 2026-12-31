@@ -18,7 +18,16 @@ function naCaixaDeRoda({x, y, z}){
   return ax > 0.35 && ax < 0.82 && y < 0.84 && [-1.466, 1.648].some(w => Math.abs(z - w) < 0.47 && Math.hypot(z - w, y - 0.334) > 0.378 && Math.hypot(z - w, y - 0.334) < 0.52);
 }
 
-let M = null;
+let M = null, panos = null;
+/* tecido dos bancos de cada geracao: Life com salpicos azuis e vermelhos, 2012 cinza */
+export function fabric(life){
+  if(!M) return;
+  panos ||= {
+    life:{estampa:weave('#3a3d47', ['#4c5a86','#83434c','#2c2e36','#5d6278'], 1500), tecido:weave('#2e3034', ['#393c42','#24262a'], 1400)},
+    novo:{estampa:weave('#66676b', ['#7d7e83','#505155','#8b8c90','#5b5c60'], 2000), tecido:weave('#3c3d41', ['#494a4e','#313236'], 1400)},
+  };
+  const p = panos[life ? 'life' : 'novo']; M.estampa.map = p.estampa; M.tecido.map = p.tecido;
+}
 function materials(){
   const mat = (name, color, roughness, map) => { const m = new THREE.MeshStandardMaterial({name, color, roughness, metalness:0, side:THREE.DoubleSide, envMapIntensity:0.7,
       polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:4}); // onde encosta na lataria, a lataria ganha
@@ -28,9 +37,9 @@ function materials(){
     tecido:  mat('int_tecido', 0xffffff, 0.96, weave('#303238', ['#3b3e45','#26282d'], 1400)),
     carpete: mat('int_carpete', 0xffffff, 1, weave('#2a2b2e', ['#35363a','#1e1f22'], 2200)),
     teto:    mat('int_teto', 0xffffff, 0.95, weave('#b4b3ad', ['#bdbcb6','#a9a8a2'], 1800)),
-    painel:  mat('int_painel', 0x34363b, 0.62),
+    painel:  mat('int_painel', 0x1e1f23, 0.7),
     volante: mat('int_volante', 0x121214, 0.45),
-    forro:   mat('int_forro', 0x45484f, 0.75),
+    forro:   mat('int_forro', 0x2c2e33, 0.8),
     coluna:  mat('int_coluna', 0x70727a, 0.8),
   };
 }
@@ -48,6 +57,7 @@ export function restyle(mat, c, ny){
   if(y > 1.36 && x < 0.66 && z > -0.55 && z < 1.3 && Math.abs(ny) > 0.55) return M.teto;
   // volante antes dos bancos: o miolo dele cai na mesma faixa
   if(Math.hypot(c.x + 0.345, y - 0.93) < 0.24 && z > -0.68 && z < -0.24 && y > 0.70) return M.volante;
+  if(z < -0.42 && x < 0.64 && y > 0.52 && y < 1.14) return M.painel; // nada de tecido no painel
   if(x > 0.06 && x < 0.67 && z > -0.5 && z < 0.55 && y > 0.40 && y < 1.45) return Math.abs(x - 0.345) < 0.13 ? M.estampa : M.tecido; // bancos da frente
   if(x > 0.64) return y > 1.04 ? mat /* colunas e molduras ficam pretas ate em cima */ : y > 0.47 ? M.forro : mat;
   if(z >= 0.6 && z < 1.45 && y > 0.40 && y < 1.34) return y > 1.0 && z > 1.2 ? M.forro : (Math.abs(x - 0.30) < 0.17 ? M.estampa : M.tecido);

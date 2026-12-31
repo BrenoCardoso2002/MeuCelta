@@ -47,7 +47,11 @@ button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:m
 #enter{border:1px solid #d9b45a;color:#f2d590}
 body.no-panel .panel,body.no-dock .dock,body.clean .panel,body.clean .dock,body.clean header{display:none}
 body.inside .seats{display:flex}
-body.inside header{display:none}
+/* dentro do carro fica so a troca de versao e de portas */
+body.inside header{display:block;top:18px;left:22px}
+body.inside header small,body.inside header h1,body.inside header p{display:none}
+body.inside .versions{margin-top:0;background:#12151bb0;backdrop-filter:blur(14px)}
+body.inside.clean header{display:none}
 @media(max-width:900px){
   .toolbar{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,0px) + 16px);white-space:nowrap}
   body.no-dock .toolbar,body.clean .toolbar{bottom:calc(10px + env(safe-area-inset-bottom))}
@@ -57,6 +61,7 @@ body.inside header{display:none}
   .panel .tabs{grid-template-columns:1fr 1fr;margin-bottom:8px}
   .panel button{font-size:12px;padding:8px 2px}
   .seats{top:12px}
+  body.inside header{top:112px;left:8px}
   body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
 }
 body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}

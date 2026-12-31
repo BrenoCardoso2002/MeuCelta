@@ -14,9 +14,14 @@ function rounded(pts, r = 0.3){ // poligono com os cantos arredondados
 }
 
 export function doorCard(shape, s, warp){ // shape: [[z,y]], s: +1 lado direito, -1 esquerdo
-  const plate = std(0x44474e, 0, 0.78), soft = std(0x2a2d36, 0, 0.95), arm = std(0x33353b, 0, 0.6), dark = std(0x131417, 0, 0.7), chrome = std(0xc3c6cc, 0.85, 0.3);
+  const plate = std(0x2a2c31, 0, 0.8), soft = std(0x33353c, 0, 0.95), arm = std(0x222327, 0, 0.6), dark = std(0x131417, 0, 0.7), chrome = std(0xc3c6cc, 0.85, 0.3);
   const g = new THREE.Group(), zs = shape.map(q => q[0]), a = Math.min(...zs), b = Math.max(...zs);
-  const Z = (t, y) => warp(a + (b-a)*t, y); // t: 0 = frente, 1 = tras
+  const fim = y => { // ate onde a porta vai, para tras, nessa altura (senao o forro aparece na caixa de roda)
+    const ys = shape.map(q => q[1]), h = Math.max(Math.min(...ys) + 0.001, Math.min(Math.max(...ys) - 0.001, y));
+    return Math.max(...shape.flatMap(([z0,y0], i) => { const [z1,y1] = shape[(i+1) % shape.length];
+      return (y0-h)*(y1-h) <= 0 && y0 !== y1 ? [z0 + (z1-z0)*(h-y0)/(y1-y0)] : []; }));
+  };
+  const Z = (t, y) => warp(Math.min(a + (b-a)*t, fim(y) - 0.015), y); // t: 0 = frente, 1 = tras
   /* extruda um contorno [t,y] a partir de |x| = face, crescendo para dentro da cabine */
   const piece = (form, face, depth, mat, bevel = 0.008) => {
     const geo = new THREE.ExtrudeGeometry(form, {depth, bevelEnabled:bevel > 0, bevelSize:bevel, bevelThickness:bevel, bevelSegments:3, curveSegments:10});
