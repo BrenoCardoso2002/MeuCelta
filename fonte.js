@@ -24,12 +24,16 @@ controls.autoRotateSpeed = 0.9;
 /* materiais pelo nome que veio do SketchUp */
 /* o avesso da lataria (o lado virado para a cabine) aparece como acabamento cinza, nao na cor do carro.
    A conta usa as coordenadas da propria peca, entao vale tambem com a porta aberta. */
+const fechado = {value:true}; // visto de fora com tudo fechado
 function insideFace(shader){
+  shader.uniforms.uFechado = fechado;
   shader.vertexShader = 'varying vec3 vPeca;\nvarying vec3 vOlho;\n' + shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vPeca = position; vOlho = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;');
-  shader.fragmentShader = 'varying vec3 vPeca;\nvarying vec3 vOlho;\n' + shader.fragmentShader.replace('#include <dithering_fragment>',
+  shader.fragmentShader = 'uniform bool uFechado;\nvarying vec3 vPeca;\nvarying vec3 vOlho;\n' + shader.fragmentShader.replace('#include <dithering_fragment>',
     `#include <dithering_fragment>
-     if(abs(vPeca.x) < 0.9 && vPeca.y > 0.22 && vPeca.y < 1.75 && (vPeca.z > -1.06 || (vPeca.z > -1.32 && vPeca.y > 0.62 && vPeca.y < 1.1 && abs(vPeca.x) < 0.76)) && vPeca.z < 2.3 && !(vPeca.z > 1.45 && vPeca.y > 0.6)){
+     if(abs(vPeca.x) < 0.9 && vPeca.y > 0.22 && vPeca.y < 1.75 && (vPeca.z > -1.06 || (vPeca.z > -1.32 && vPeca.y > 0.62 && vPeca.y < 1.1 && abs(vPeca.x) < 0.76)) && vPeca.z < 2.3 && !(vPeca.z > 1.45 && vPeca.y > 0.6)
+        // nas frestas das portas o cinza virava pontinhos no celular: ali fica a cor do carro
+        && !(uFechado && (vPeca.y < 1.0 || abs(vPeca.x) > 0.62))){
        vec3 n = normalize(cross(dFdx(vPeca), dFdy(vPeca)));
        if(dot(n, vOlho - vPeca) * dot(n, vec3(0.0, 0.95, 0.3) - vPeca) > 0.0)
          gl_FragColor = vec4(vec3(0.17, 0.176, 0.19) * (0.65 + 0.5*abs(dot(n, vec3(0.3, 0.8, 0.5)))), 1.0);
@@ -72,7 +76,7 @@ function shadow(w, d, stops, y){
 }
 
 const rigs = {};
-let busy = false, rig = null, allMeshes = null, version = 'life', wheel = 'original', antenna = 'original';
+let busy = false, rig = null, allMeshes = null, version = 'life', wheel = 'original', antenna = 'original', fin = ['#101114', 0.45];
 const target = new THREE.Vector3(), size = new THREE.Vector3();
 let flight = null;
 const views = {geral:[1,0.34,-1], frente:[0,0.16,-1], lado:[1,0.1,0], traseira:[-0.55,0.28,1]};
@@ -203,7 +207,7 @@ function start(){
   const nomes = {life:['Life','2006–2011'], '2012':['','2012']};
   const buttons = [...document.querySelectorAll('[data-version]')];
   const choose = v => {
-    version = v; rig.setVersion(v); rig.setWheel(wheel); rig.setAntenna(antenna);
+    version = v; rig.setVersion(v); rig.setWheel(wheel); rig.setAntenna(antenna, ...fin);
     buttons.forEach(b => b.classList.toggle('on', b.dataset.version === v));
     $('title').innerHTML = '<b>Celta</b> ' + (nomes[v][0] ? nomes[v][0] : nomes[v][1]);
     $('years').textContent = (nomes[v][0] ? 'Geração ' + nomes[v][1] : 'Frente reestilizada') + ' · ' + rig.doors + ' portas';
@@ -226,8 +230,16 @@ function start(){
   });
   buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
   document.querySelectorAll('[data-antenna]').forEach(b => b.onclick = () => {
-    antenna = b.dataset.antenna; rig.setAntenna(antenna);
+    antenna = b.dataset.antenna; rig.setAntenna(antenna, ...fin);
+    $('finColors').hidden = antenna !== 'tubarao'; resize();
     document.querySelectorAll('[data-antenna]').forEach(x => x.classList.toggle('on', x === b));
+  });
+  document.querySelectorAll('[data-fin]').forEach(b => {
+    b.style.background = b.dataset.fin;
+    b.onclick = () => {
+      fin = [b.dataset.fin, +(b.dataset.metal ?? 0.45)]; rig.setAntenna(antenna, ...fin);
+      document.querySelectorAll('[data-fin]').forEach(x => x.classList.toggle('on', x === b));
+    };
   });
   choose('life');
   go('geral', true); spin(true);
@@ -238,7 +250,7 @@ function start(){
       camera.position.setFromSphericalCoords(a.radius+(b.radius-a.radius)*e, a.phi+(b.phi-a.phi)*e, a.theta+(b.theta-a.theta)*e).add(controls.target);
       if(k === 1) flight = null;
     }
-    rig.update();
+    fechado.value = rig.update() && !seat;
     // longe do carro, afasta o plano de corte: no celular a profundidade tem pouca precisao
     // e o acabamento de dentro vazava pela lataria em pontinhos
     if(!seat){ const near = Math.max(0.25, camera.position.distanceTo(controls.target) - 6); if(Math.abs(near - camera.near) > 0.05){ camera.near = near; camera.updateProjectionMatrix(); } }
@@ -259,6 +271,14 @@ renderer.domElement.addEventListener('pointerup', e => {
   const name = panelUnder(e); if(name){ spin(false); rig.toggle(name); }
 });
 addEventListener('resize', resize);
+
+/* botoes de secao: abre as opcoes de uma e esconde as outras */
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+  const menu = b.closest('.dock,.panel');
+  menu.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b));
+  menu.querySelectorAll('[data-sec]').forEach(s => s.hidden = s.dataset.sec !== b.dataset.tab);
+  resize();
+});
 renderer.domElement.addEventListener('pointermove', e => { if(!e.buttons) renderer.domElement.style.cursor = panelUnder(e) ? 'pointer' : ''; });
 
 controls.addEventListener('start', () => { flight = null; spin(false); document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on')); });

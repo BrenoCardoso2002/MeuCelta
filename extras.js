@@ -210,6 +210,7 @@ export function assemble(parent, meshes, doors = 4){
       rod.visible = pivots.capo.k > 0.98;
       moveBoot(pivots.malas.k);
       refresh(now);
+      return Object.values(pivots).every(p => p.k === 0); // tudo fechado?
     },
   };
 }

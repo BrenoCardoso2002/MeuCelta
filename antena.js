@@ -45,7 +45,7 @@ function shark(paint){
     index.push(a,b,c, a,c,d);
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(index); g.computeVertexNormals();
-  const mat = new THREE.MeshPhysicalMaterial({color:0x0b0c0e, roughness:0.3, metalness:0.2, clearcoat:1, side:THREE.DoubleSide});
+  const mat = new THREE.MeshPhysicalMaterial({roughness:0.32, clearcoat:1, clearcoatRoughness:0.04, side:THREE.DoubleSide});
   const fin = new THREE.Mesh(g, mat);
   // tampa de tras
   const back = new THREE.BufferGeometry(), end = pos.slice(-(N+1)*3), tris = [];
@@ -60,7 +60,11 @@ export function antennas(corpo){
   const paint = [...corpo].find(([m]) => m.name.startsWith('Matte__FFFFFFFF'))[1].pos;
   const comum = original(corpo), tubarao = shark(paint), group = new THREE.Group();
   group.add(comum, tubarao);
-  const set = name => { comum.visible = name !== 'tubarao'; tubarao.visible = name === 'tubarao'; };
+  // a barbatana tem cor propria, com o mesmo acabamento da pintura
+  const set = (name, color = '#101114', metal = 0.45) => {
+    comum.visible = name !== 'tubarao'; tubarao.visible = name === 'tubarao';
+    tubarao.material.color.set(color); tubarao.material.metalness = metal;
+  };
   set('original');
   return {group, set};
 }
