@@ -42,3 +42,33 @@ export function doorCard(shape, s, warp){ // shape: [[z,y]], s: +1 lado direito,
   round(0.017, 0.045, dark, 0.692, 0.561, 0.36).position.z += 0.092;
   return g;
 }
+
+/* borracha continua em volta do vidro da porta e, na frente, o canto liso onde prende o retrovisor */
+export function windowTrim(bucket, side, front){
+  const pts = [];
+  for(const [mat, b] of bucket) if(/^Translucent/.test(mat.name))
+    for(let i = 0; i < b.pos.length; i += 3) pts.push([b.pos[i+2], b.pos[i+1], Math.abs(b.pos[i])]);
+  const group = new THREE.Group();
+  if(pts.length < 3) return group;
+  // plano do vidro: x em funcao da altura
+  const n = pts.length, sum = f => pts.reduce((a,p) => a + f(p), 0);
+  const sy = sum(p => p[1]), sx = sum(p => p[2]), slope = (n*sum(p => p[1]*p[2]) - sx*sy) / (n*sum(p => p[1]*p[1]) - sy*sy), base = (sx - slope*sy)/n;
+  const at = (z, y, inset) => new THREE.Vector3(side*(base + slope*y - inset), y, z);
+  // contorno (z, y): envoltoria convexa
+  const s = [...pts].sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+  const cross = (o,a,b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+  const half = list => { const h = []; for(const p of list){ while(h.length > 1 && cross(h[h.length-2], h[h.length-1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  const hull = half(s).concat(half([...s].reverse()));
+  const path = new THREE.CurvePath();
+  hull.forEach((p,i) => { const q = hull[(i+1) % hull.length]; path.add(new THREE.LineCurve3(at(p[0], p[1], 0.004), at(q[0], q[1], 0.004))); });
+  const rubber = new THREE.MeshStandardMaterial({color:0x0d0e10, roughness:0.6, side:THREE.DoubleSide});
+  group.add(new THREE.Mesh(new THREE.TubeGeometry(path, 400, 0.016, 8, true), rubber));
+  if(front){ // fecha o canto inteiro entre o vidro e a coluna (contorno medido de lado; a sobra some atras da lataria)
+    const z0 = s[0][0];
+    const canto = [[0.027,0.96],[0.027,1.207],[0.012,1.205],[-0.115,1.138],[-0.218,1.055],[-0.26,1.015],[-0.257,0.968],[-0.22,0.946]].map(([dz,y]) => at(z0+dz, y, 0.012));
+    const geo = new THREE.BufferGeometry().setFromPoints(canto);
+    geo.setIndex(Array.from({length:canto.length-2}, (_,i) => [0,i+1,i+2]).flat()); geo.computeVertexNormals(); group.add(new THREE.Mesh(geo, rubber));
+  }
+  return group;
+}
+export const SAIL = 0.06; // quanto do canto da frente do vidro e limpo

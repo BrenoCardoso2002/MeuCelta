@@ -6,7 +6,9 @@ import {versions} from './versoes.js';
 import {depthMap} from './depth.js';
 import {sportWheels} from './rodas.js';
 import {cleanInterior} from './limpeza.js';
-import {doorCard} from './forro.js';
+import {doorCard, windowTrim} from './forro.js';
+import {steering} from './volante.js';
+import {clearMirrors, mirror} from './retrovisor.js';
 import {bootParts} from './malas.js';
 import {antennas} from './antena.js';
 import {LIFT, lowerWheels} from './altura.js';
@@ -39,9 +41,11 @@ export function assemble(parent, meshes, doors = 4){
   if(doors === 2){ const paint = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF')); root.add(quarter(parts.corpo.get(paint), paint)); }
   lowerWheels(parts);
   const antenna = antennas(parts.corpo); // antes de montar o corpo
+  clearMirrors(parts);
+  const rim = steering(parts.corpo);
   const body = toGroup(parts.corpo);
   const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
-  root.add(body, engine(), freios, wheelWells());
+  root.add(body, engine(), freios, wheelWells(), rim);
   for(const name in PANELS){
     if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
     if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
@@ -64,6 +68,11 @@ export function assemble(parent, meshes, doors = 4){
     const g = toGroup(parts[retro]); pieces.retro.push(...g.children);
     g.traverse(o => o.userData.panel = porta); pivots[porta].inner.add(g);
   }
+  const pintura = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF'));
+  for(const [side, porta] of [[1,'portaDD'],[-1,'portaDE']]){
+    const {group, cover} = mirror(side, pintura);
+    group.traverse(o => o.userData.panel = porta); pieces.retro.push(cover); pivots[porta].inner.add(group);
+  }
   const vhce = toGroup(parts.vhce); pieces.vhce.push(...vhce.children);
   vhce.traverse(o => o.userData.panel = 'malas'); pivots.malas.inner.add(vhce);
   // forro interno das portas
@@ -71,6 +80,8 @@ export function assemble(parent, meshes, doors = 4){
     if(!pivots[name]) continue;
     const card = doorCard(doorShape[i], side, (z,y) => doors === 2 ? warpZ(0.83, y, z) : z);
     card.traverse(o => o.userData.panel = name); pivots[name].inner.add(card);
+    const trim = windowTrim(parts[name], side, i === 0);
+    trim.traverse(o => o.userData.panel = name); pivots[name].inner.add(trim);
   }
   // haste do capo
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.62,8), new THREE.MeshStandardMaterial({color:0x999ca2, metalness:0.9, roughness:0.3}));
