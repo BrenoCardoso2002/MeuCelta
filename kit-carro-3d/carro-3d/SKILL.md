@@ -32,7 +32,7 @@ Confira o que você consegue fazer: **buscar na web**, **ver imagens** e **rodar
 | # | Etapa | Referência | Só avance quando |
 |---|---|---|---|
 | 1 | Pesquisa e ficha do carro | `referencias/01-pesquisa.md` | a ficha tem fontes e fotos de todos os ângulos, e o usuário confirmou a versão |
-| 2 | Modelo 3D base | `referencias/02-modelo-3d.md` | o modelo carrega, com medidas e altura conferidas contra a ficha |
+| 2 | **Criar** o modelo do carro (grátis, por código) | `referencias/02-modelo-3d.md` | a vista de lado bate com a foto e as medidas com a ficha |
 | 3 | Estrutura do código | `referencias/03-arquitetura.md` | o carro aparece girando, sem erro no console |
 | 4 | Realismo | `referencias/04-realismo.md` | frente, traseira, lado e interior batem com as fotos |
 | 5 | Interface | `referencias/06-interface.md` | funciona no computador e no celular |
@@ -42,7 +42,9 @@ Confira o que você consegue fazer: **buscar na web**, **ver imagens** e **rodar
 
 `referencias/08-verificacao.md` vale em **todas** as etapas: cada mudança visual é conferida por screenshot antes de você dizer que ficou pronta.
 
-Comece sempre de `modelo-base/index.html`, que já abre um modelo 3D com a luz e a câmera certas. Sem terminal, use `modelo-base/three-kit.js` (`window.KIT`) no lugar de `npm` e `import`.
+Comece de `modelo-do-zero/`, que já gera o carro por código. Só use `modelo-base/` se houver um arquivo de modelo. Sem terminal, use `three-kit.js` (`window.KIT`) no lugar de `npm` e `import`.
+
+**Tudo de graça:** nunca peça para comprar modelo, textura, plugin ou serviço.
 
 ## Regras
 

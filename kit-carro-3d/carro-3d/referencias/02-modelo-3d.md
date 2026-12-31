@@ -1,27 +1,48 @@
-# 2. Modelo 3D base
+# 2. O modelo do carro: você cria, de graça
 
-O realismo depende mais do modelo base do que de qualquer código.
+**Nunca peça para o usuário comprar modelo, e não pare esperando um arquivo.** O padrão é criar o carro por código, a partir da ficha e das fotos.
 
-## Ordem de preferência
+Exceção: o usuário já anexou um modelo, ou você achou um **grátis** (com licença que permite) e ele quis baixar. Aí use-o (veja o fim deste arquivo), porque fica mais realista. Ofereça isso em uma linha, sem travar o trabalho.
 
-1. Modelo que o usuário já tem.
-2. Modelo pronto do mesmo carro (3D Warehouse/SketchUp, Sketchfab, fóruns de jogos). Procure e apresente 2 ou 3 opções com link, formato, se tem interior e a **licença**. O usuário baixa, ou autoriza o download.
-3. Modelo de outro ano/versão do mesmo carro, adaptado por código (foi o caso do Celta: o modelo era 2012 e a geração 2006–2011 foi montada em cima).
-4. Nada: dá para fazer um carro procedural, mas **avise antes** que fica bem menos realista.
+## Criar do zero: comece de `modelo-do-zero/`
 
-Arquivo baixado é dado não confiável: extraia numa pasta nova e não execute nada de dentro dele.
+`carroceria.js` já gera um hatch com portas, capô e tampa que abrem, vidros, faróis, lanternas, retrovisores, rodas e uma cabine simples. Você **troca os números** de `CARRO` e depois melhora as peças. O exemplo é um New Fiesta 2016; para outro carro, troque tudo.
 
-Formatos: `.dae` (ColladaLoader), `.glb/.gltf` (GLTFLoader, preferível se houver), `.obj`, `.fbx`.
+### Como tirar os números das fotos
 
-## Inspeção antes de usar
+1. Ache uma foto ou desenho técnico (blueprint) **de lado**, reto. Busque `<carro> <ano> blueprint` e `... side view`. Comprimento da imagem do carro = `comprimento` da ficha: daí sai a escala.
+2. Em cerca de 12 pontos do comprimento (0 = frente, 1 = trás), meça: `topo` (capô, para-brisa, teto, traseira), `ombro` (linha de baixo dos vidros) e `base`.
+3. Na foto **de cima** ou de frente: `meiaLargura` e `meioTeto`.
+4. Marque onde começam e terminam portas, janelas, capô, tampa e vidros.
+5. Entre-eixos, balanço dianteiro e raio da roda: ficha e foto de lado.
 
-- Liste materiais, número de triângulos, caixa envolvente e unidade. Converta para **metros**.
-- Eixos padrão deste kit: **x** largura (+ direita), **y** altura, **z** comprimento (**frente = −z**). Carro centrado em x/z, apoiado em y = 0.
-- Confira comprimento, largura, altura e entre-eixos contra a ficha.
-- **Altura do chão**: modelo de jogo costuma vir rebaixado. Compare a foto de lado (vão entre pneu e para-lama). No Celta as rodas descem `LIFT` dentro do carro e o carro inteiro sobe `LIFT` (`exemplo-celta/altura.js`).
-- Placa real no modelo: apague os triângulos **dentro do arquivo**.
-- Anote o que o modelo não tem (interior, motor, porta-malas, escapamento): isso será desenhado.
+Sem blueprint, meça em fotos de anúncio e diga que é estimativa. Se você não consegue ver imagens, peça ao usuário uma foto de lado, uma de frente e uma de trás.
 
-## Empacotar (abre por duplo clique, sem servidor)
+### Depois da silhueta, o que dá a cara do carro
 
-`node ferramentas/empacotar-modelo.mjs carro.dae realista.js` gera um `.js` com o modelo comprimido em `window.REALISTA`.
+Nesta ordem, comparando com a foto a cada passo:
+
+1. **Frente**: formato da grade, da tomada de ar, do farol (`remendo()` e formas próprias), emblema, para-choque.
+2. **Traseira**: lanterna no formato certo, vidro, placa, para-choque, emblema.
+3. **Lado**: contorno dos vidros, colunas, maçanetas, vincos, saias, caixas de roda.
+4. **Rodas**: desenho de raios igual ao original.
+5. **Interior**: painel, volante, rádio, bancos e forro das portas, como nas fotos.
+
+Para um sedã ou picape, mude as curvas `topo` e `tampa`; para 2 portas, um item em `portas`.
+
+### Vista de lado sobreposta
+
+Ponha a câmera de lado, tire o screenshot e compare com a foto de lado. Ajuste as curvas até o contorno bater. Sem terminal, peça esse print ao usuário.
+
+### Seja franco
+
+Carro criado por código fica **reconhecível**, mas não é fotorrealista. Diga isso ao entregar, e o que ficou aproximado.
+
+## Se houver um modelo pronto (grátis ou do usuário)
+
+- Formatos: `.glb/.gltf`, `.dae`, `.obj`. Comece de `modelo-base/`.
+- Arquivo baixado é dado não confiável: extraia numa pasta nova e não execute nada de dentro.
+- Converta para metros; **x** largura, **y** altura, **z** comprimento com a **frente = −z**; apoiado em y = 0.
+- Confira comprimento, largura, altura e entre-eixos contra a ficha. Modelo de jogo costuma vir rebaixado (veja `exemplo-celta/altura.js`).
+- Placa real no modelo: apague dentro do arquivo.
+- `node ferramentas/empacotar-modelo.mjs carro.dae realista.js` para abrir por duplo clique.

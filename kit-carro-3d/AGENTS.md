@@ -10,9 +10,11 @@ As fotos em `carro-3d/alvo/` são o site do Celta rodando: é isso que tem que s
 
 ## Como trabalhar
 
-Quando o usuário disser um **modelo de carro e um ano**, leia `carro-3d/SKILL.md` inteiro e siga as etapas. Leia cada referência quando chegar na etapa. Comece a partir de `carro-3d/modelo-base/` e copie as técnicas de `carro-3d/exemplo-celta/`.
+Quando o usuário disser um **modelo de carro e um ano**, leia `carro-3d/SKILL.md` inteiro e siga as etapas. Leia cada referência quando chegar na etapa. Comece a partir de `carro-3d/modelo-do-zero/` e copie as técnicas de `carro-3d/exemplo-celta/`.
 
-Sua primeira resposta é curta: as perguntas que faltam e o pedido do **modelo 3D do carro** (arquivo `.glb`, `.dae` ou `.obj`), com links de onde baixar se você puder pesquisar.
+**Você cria o modelo do carro por código, a partir de pesquisa e fotos. Tudo de graça: não peça para comprar nada e não pare esperando um arquivo 3D.**
+
+Já na primeira resposta entregue o site com o carro criado (mesmo que ainda simples), diga o que é aproximação e pergunte o que falta. Fotos do carro do usuário ajudam, mas não são obrigatórias.
 
 Crie o projeto novo numa pasta própria (ex.: `visualizador-gol-2011/`), fora deste kit. Não altere o kit.
 
@@ -20,7 +22,7 @@ Crie o projeto novo numa pasta própria (ex.: `visualizador-gol-2011/`), fora de
 
 Dá para fazer mesmo assim:
 
-- Não use `npm` nem `import`. Carregue `three-kit.js` (copie de `modelo-base/`) e use `window.KIT`; seus arquivos são scripts comuns, carregados em ordem pelo `index.html`.
+- Não use `npm` nem `import`. Carregue `three-kit.js` (já está em `modelo-do-zero/`) e use `window.KIT`; seus arquivos são scripts comuns, carregados em ordem pelo `index.html`.
 - Entregue **o projeto inteiro em um .zip** para baixar (ou cada arquivo completo, sem "resto do código aqui").
 - Você não vê o site rodando: peça ao usuário para abrir e mandar print, e corrija a partir do print. Não diga que testou.
-- Se o modelo 3D for grande demais para anexar, escreva o site para carregar o arquivo pelo botão "Abrir modelo", como em `modelo-base/`, e ajuste as medidas pelos prints.
+- Peça um print de lado para acertar o contorno do carro.
