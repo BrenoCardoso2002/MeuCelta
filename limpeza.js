@@ -8,11 +8,11 @@ const DOORS = ['portaDD','portaDE','portaTD','portaTE'];
 const inPoly = (poly, sign, u, v) => poly.every((a,i) => { const b = poly[(i+1) % poly.length];
   return sign * ((b[0]-a[0])*(v-a[1]) - (b[1]-a[1])*(u-a[0])) / Math.hypot(b[0]-a[0], b[1]-a[1]) >= -0.04; });
 
-function filter(bucket, drop){
+function filter(bucket, drop, reach){
   const pos = [], nor = [], p = bucket.pos;
   for(let i = 0; i < p.length; i += 9){
     const c = [(p[i]+p[i+3]+p[i+6])/3, (p[i+1]+p[i+4]+p[i+7])/3, (p[i+2]+p[i+5]+p[i+8])/3];
-    if(drop(c)) continue;
+    if(drop(c) || (reach && [0,3,6].some(o => reach([p[i+o], p[i+o+1], p[i+o+2]])))) continue;
     for(let k = 0; k < 9; k++){ pos.push(p[i+k]); nor.push(bucket.nor[i+k]); }
   }
   bucket.pos = pos; bucket.nor = nor;
@@ -23,14 +23,28 @@ export function cleanInterior(parts){
   const polys = DOORS.flatMap(n => PANELS[n].polys.map(poly => ({poly, sign:winding(poly)})));
   const doorway = ([x,y,z]) => Math.abs(x) > 0.60 && Math.abs(x) < 0.87 && y > 0.27 && y < 1.02 && !roda([x,y,z]) &&
     !(z < -0.62 && y > 0.62) && polys.some(({poly,sign}) => inPoly(poly, sign, z, y));
-  const boot = ([x,y,z]) => Math.abs(x) < 0.74 && y > 0.40 && y < 1.16 && z > 1.46 && z < 2.08;
-  for(const [mat, b] of parts.corpo) if(!keepAlways.test(mat.name)) filter(b, c => doorway(c) || boot(c));
+  const boot = ([x,y,z]) => Math.abs(x) < 0.74 && y > 0.40 && y < 1.16 && z > 1.46 && (z < 2.08 || (z < 2.17 && y > 0.74 && Math.abs(x) < 0.66));
+  // no porta-malas basta uma ponta entrar: sao triangulos compridos que atravessam o vao
+  for(const [mat, b] of parts.corpo){
+    const tralha = !keepAlways.test(mat.name) || mat.name === 'int_caixa';
+    if(tralha) filter(b, c => (!keepAlways.test(mat.name) && doorway(c)) || boot(c), v => v[2] > 1.53 && boot(v));
+  }
   // nas portas sobra so a lataria, o vidro e o que fica acima da linha do vidro
   for(const n of DOORS) for(const [mat, b] of parts[n]) if(!keepAlways.test(mat.name)) filter(b, ([x,y]) => Math.abs(x) < 0.87 && y < 1.02);
+  // lasca de lataria que sobra pra fora do vao e subia junto com a tampa: volta pro corpo
+  for(const [mat, b] of parts.malas) if(mat.name === 'Matte__FFFFFFFF'){
+    const fora = {pos:[], nor:[]};
+    for(let i = 0; i < b.pos.length; i += 9) if(Math.min(...[0,3,6].map(o => Math.abs(b.pos[i+o]))) > 0.668){
+      fora.pos.push(...b.pos.slice(i, i+9)); fora.nor.push(...b.nor.slice(i, i+9));
+    }
+    const corpo = parts.corpo.get(mat);
+    if(corpo){ corpo.pos = corpo.pos.concat(fora.pos); corpo.nor = corpo.nor.concat(fora.nor); }
+    filter(b, c => Math.abs(c[0]) > 0.668);
+  }
   // na tampa: so acompanha o que esta colado na lataria ou no vidro dela
   const near = new Map(), key = (x,y) => Math.round(x/0.08) + ',' + Math.round(y/0.08);
   for(const [mat, b] of parts.malas) if(/^(Matte__FFFFFFFF|Translucent)/.test(mat.name))
     for(let i = 0; i < b.pos.length; i += 3){ const k = key(b.pos[i], b.pos[i+1]); near.set(k, Math.max(near.get(k) ?? -9, b.pos[i+2])); }
   const colado = ([x,y,z]) => { for(const dx of [-0.08,0,0.08]) for(const dy of [-0.08,0,0.08]){ const n = near.get(key(x+dx, y+dy)); if(n !== undefined && z > n - 0.06) return true; } return false; };
-  for(const [mat, b] of parts.malas) if(!/^(Matte__FFFFFFFF|Translucent|emblema)/.test(mat.name)) filter(b, c => !colado(c));
+  for(const [mat, b] of parts.malas) if(!/^(Matte__FFFFFFFF|Translucent|emblema)/.test(mat.name)) filter(b, c => !colado(c) || Math.abs(c[0]) > 0.62);
 }

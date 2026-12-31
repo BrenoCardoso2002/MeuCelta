@@ -9,7 +9,7 @@ Abra o `index.html` ou publique a raiz do repositório (ex.: Netlify, sem comand
 | `index.html` | a página |
 | `app.js` | código empacotado que a página usa |
 | `realista.js` | modelo 3D comprimido |
-| `fonte.js`, `extras.js`, `pecas.js`, `mecanica.js`, `versoes.js`, `interior.js`, `duasportas.js`, `limpeza.js`, `forro.js`, `rodas.js`, `altura.js`, `depth.js` | código-fonte |
+| `fonte.js`, `extras.js`, `pecas.js`, `mecanica.js`, `versoes.js`, `interior.js`, `duasportas.js`, `limpeza.js`, `forro.js`, `malas.js`, `rodas.js`, `altura.js`, `depth.js` | código-fonte |
 
 Para reempacotar depois de editar o código-fonte:
 

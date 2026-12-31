@@ -1,12 +1,13 @@
 /* Monta o carro articulado, as luzes e os botoes. */
 import * as THREE from 'three';
 import {PANELS, split, toGroup, doorShape} from './pecas.js';
-import {engine, trunk, brakes, wheelWells} from './mecanica.js';
+import {engine, brakes, wheelWells} from './mecanica.js';
 import {versions} from './versoes.js';
 import {depthMap} from './depth.js';
 import {sportWheels} from './rodas.js';
 import {cleanInterior} from './limpeza.js';
 import {doorCard} from './forro.js';
+import {bootParts} from './malas.js';
 import {LIFT, lowerWheels} from './altura.js';
 import {warpZ, warpBuckets, quarter} from './duasportas.js';
 
@@ -38,7 +39,7 @@ export function assemble(parent, meshes, doors = 4){
   lowerWheels(parts);
   const body = toGroup(parts.corpo);
   const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
-  root.add(body, engine(), trunk(), freios, wheelWells());
+  root.add(body, engine(), freios, wheelWells());
   for(const name in PANELS){
     if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
     if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
@@ -69,20 +70,6 @@ export function assemble(parent, meshes, doors = 4){
     const card = doorCard(doorShape[i], side, (z,y) => doors === 2 ? warpZ(0.83, y, z) : z);
     card.traverse(o => o.userData.panel = name); pivots[name].inner.add(card);
   }
-  // amortecedores da tampa, como no carro de verdade
-  const steel = new THREE.MeshStandardMaterial({color:0x17181a, metalness:0.6, roughness:0.35});
-  const struts = [-1,1].map(s => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,1,10), steel); root.add(m);
-    return {m, base:new THREE.Vector3(s*0.575, 1.12, 1.86), top:new THREE.Vector3(s*0.575, 1.30, 1.90).sub(new THREE.Vector3(0,1.56,1.58))}; });
-  const up = new THREE.Vector3(0,1,0), end = new THREE.Vector3();
-  const moveStruts = () => {
-    const {pivot, k} = pivots.malas;
-    for(const t of struts){
-      end.copy(t.top).applyQuaternion(pivot.quaternion).add(pivot.position);
-      const d = end.clone().sub(t.base), len = d.length();
-      t.m.position.copy(t.base).addScaledVector(d, 0.5); t.m.scale.y = len; t.m.quaternion.setFromUnitVectors(up, d.normalize());
-      t.m.visible = k > 0.25;
-    }
-  };
   // haste do capo
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.62,8), new THREE.MeshStandardMaterial({color:0x999ca2, metalness:0.9, roughness:0.3}));
   rod.position.set(0.52,0.98,-1.93); rod.rotation.x = -0.12; rod.visible = false; root.add(rod);
@@ -168,6 +155,9 @@ export function assemble(parent, meshes, doors = 4){
   const refreshWheels = () => { applyVersion(current, wheel === 'original'); sport.set(wheel); };
   const setVersion = v => { current = v; refreshWheels(); };
 
+  const paintMat = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF'));
+  const moveBoot = bootParts(root, pivots.malas.pivot, pivots.malas.inner, paintMat);
+
   /* --- botoes e clique --- */
   const buttons = [...document.querySelectorAll('[data-light],[data-open]')];
   buttons.forEach(b => b.hidden = /^portaT/.test(b.dataset.open) && doors === 2);
@@ -209,7 +199,7 @@ export function assemble(parent, meshes, doors = 4){
         p.pivot.rotation[p.axis] = p.open * p.k*p.k*(3-2*p.k);
       }
       rod.visible = pivots.capo.k > 0.98;
-      moveStruts();
+      moveBoot(pivots.malas.k);
       refresh(now);
     },
   };

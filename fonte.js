@@ -29,7 +29,7 @@ function insideFace(shader){
     '#include <begin_vertex>\n vPeca = position; vOlho = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;');
   shader.fragmentShader = 'varying vec3 vPeca;\nvarying vec3 vOlho;\n' + shader.fragmentShader.replace('#include <dithering_fragment>',
     `#include <dithering_fragment>
-     if(abs(vPeca.x) < 0.9 && vPeca.y > 0.22 && vPeca.y < 1.75 && vPeca.z > -1.06 && vPeca.z < 2.3){
+     if(abs(vPeca.x) < 0.9 && vPeca.y > 0.22 && vPeca.y < 1.75 && (vPeca.z > -1.06 || (vPeca.z > -1.32 && vPeca.y > 0.62 && vPeca.y < 1.1 && abs(vPeca.x) < 0.76)) && vPeca.z < 2.3 && !(vPeca.z > 1.45 && vPeca.y > 0.6)){
        vec3 n = normalize(cross(dFdx(vPeca), dFdy(vPeca)));
        if(dot(n, vOlho - vPeca) * dot(n, vec3(0.0, 0.95, 0.3) - vPeca) > 0.0)
          gl_FragColor = vec4(vec3(0.17, 0.176, 0.19) * (0.65 + 0.5*abs(dot(n, vec3(0.3, 0.8, 0.5)))), 1.0);
