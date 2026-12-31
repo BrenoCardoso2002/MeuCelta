@@ -100,6 +100,7 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
 .ride b{display:block}
 .ride small{display:block;color:#aab3c3;font-size:12px}
 .ride #lei{color:#ff8a80}
+.ride #igual{color:#f2d590}
 #wait{position:fixed;left:50%;top:42%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:4px solid #ffffff22;border-top-color:#d9b45a;animation:gira .8s linear infinite;pointer-events:none;z-index:2}
 @keyframes gira{to{transform:rotate(360deg)}}
 </style>
@@ -211,8 +212,8 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
     </span>
   </div>
   <div class="group ride" data-sec="altura" hidden>
-    <input id="ride" type="range" min="-6" max="3" step="0.5" value="0" aria-label="Altura do carro">
-    <p><b id="vao">11,5 cm do chão</b><small id="delta">altura original</small><small id="lei" hidden>abaixo do mínimo legal (10 cm)</small></p>
+    <input id="ride" type="range" min="-11.5" max="3" step="0.5" value="0" aria-label="Altura do carro">
+    <p><b id="vao">11,5 cm do chão</b><small id="delta">altura original</small><small id="igual" hidden>mesma altura do Modificado</small><small id="lei" hidden>abaixo do mínimo legal (10 cm)</small></p>
     <button id="rideReset">Original</button>
   </div>
   <div class="group" data-sec="vistas" hidden>

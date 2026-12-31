@@ -21,7 +21,9 @@ Um controle deslizante que sobe e desce a carroceria e diz **quantos cm ficam do
 - Pesquise a regra do país do usuário e avise na tela quando passar dela. No Brasil, a Resolução Contran 916/2022 pede no mínimo 10 cm (confira se ainda vale).
 - Só a carroceria se move. Pneus, rodas, calotas, ligas, freios, capa de pinça e tampa de bico **ficam no chão**: junte tudo num grupo que recebe o deslocamento contrário (`lowerWheels()` em `altura.js`, `setAltura()` em `extras.js`). Escape, motor, peças e luzes acompanham a carroceria; a mancha de luz continua no chão; a câmera de dentro acompanha.
 - Confira os extremos de lado: o pneu não pode atravessar o para-lama.
-- Depois que o usuário escolher uma altura, grave como a do modo Modificado (`ALTURA_MOD` em `fonte.js`).
+- O controle não tem limite mínimo: vai até a carroceria encostar no chão (vão 0). O aviso legal informa, não trava.
+- **Altura do Modificado** (`ALTURA_MOD` em `fonte.js`): rebaixado com **cerca de 2 cm entre o pneu e o para-lama** dianteiro, salvo se o usuário pedir outra. Meça a folga original no modelo (raio de cima para o pneu, de baixo para o para-lama, nas 4 rodas) e desconte. No Celta: folga de 10,2 cm na frente e 11,7 atrás, `ALTURA_MOD = -8.5` (3 cm de vão, abaixo do mínimo legal: diga isso ao usuário).
+- No Montar o meu, quando o controle chega nessa altura, a tela diz **"mesma altura do Modificado"**.
 
 ## Catálogo base (adapte ao que se vende para o carro pesquisado)
 

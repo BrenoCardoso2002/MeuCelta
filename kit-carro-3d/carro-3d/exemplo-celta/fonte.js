@@ -86,7 +86,7 @@ function shadow(w, d, stops, y){
 /* tres modos: o carro original, o modificado pronto (so muda a roda e a cor da antena)
    e o montado, em que cada item liga e desliga */
 let modo = 'original', rodaPronta = 'grafite';
-const ALTURA_MOD = 0; // cm em relacao ao original no carro modificado pronto
+const ALTURA_MOD = -8.5; // cm em relacao ao original: uns 2 cm entre o pneu e o para-lama
 const montagem = {pecas:new Set(), wheel:'original', antenna:'original', altura:0};
 const atual = () => modo === 'original' ? {pecas:new Set(), wheel:'original', antenna:'original', altura:0}
   : modo === 'mod' ? {pecas:new Set(PECAS), wheel:rodaPronta, antenna:'tubarao', altura:ALTURA_MOD} : montagem;
@@ -99,6 +99,7 @@ function altura(v){
   $('ride').value = v; $('vao').textContent = cm(vao) + ' cm do chão';
   $('delta').textContent = v ? cm(Math.abs(v)) + ' cm ' + (v < 0 ? 'mais baixo' : 'mais alto') : 'altura original';
   $('lei').hidden = vao >= VAO_MINIMO;
+  $('igual').hidden = v !== ALTURA_MOD;
   redesenhar();
 }
 const rigs = {};
