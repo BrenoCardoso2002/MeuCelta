@@ -37,6 +37,9 @@ button[data-color].on,button[data-fin].on{box-shadow:0 0 0 2px #12151b,0 0 0 4px
 .panel div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .panel button{border:1px solid #ffffff22;border-radius:10px;padding:7px 4px;font-size:13px}
 .panel .wide{grid-column:span 2}
+.panel .tabs .wide{grid-column:span 2}
+.panel div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel [data-sec="pecas"] button{white-space:normal;line-height:1.2;font-size:12px}
 button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 [hidden]{display:none!important}
 .toolbar,.seats{position:fixed;display:flex;gap:6px;z-index:3;padding:5px;border-radius:999px;background:#12151bb0;border:1px solid #ffffff22;backdrop-filter:blur(14px)}
@@ -62,6 +65,8 @@ body.inside.clean header{display:none}
   .panel button{font-size:12px;padding:8px 2px}
   .seats{top:12px}
   body.inside header{top:112px;left:8px}
+  body.inside .panel{max-height:30vh}
+  .panel [data-sec="pecas"]{grid-template-columns:repeat(3,1fr)}
   body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
 }
 body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
@@ -102,12 +107,17 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
       <button data-doors="4" class="on">4 portas</button>
       <button data-doors="2">2 portas</button>
     </div>
+    <div class="versions">
+      <button data-mod="original" class="on">Original</button>
+      <button data-mod="mod">Modificado</button>
+      <button data-mod="montar">Montar o meu</button>
+    </div>
   </div>
 </header>
 <div id="loading">Carregando</div>
 <div id="wait" role="status" aria-label="Carregando" hidden></div>
 <div class="toolbar">
-  <button id="tPanel">Luzes e portas</button>
+  <button id="tPanel">Luzes e peças</button>
   <button id="tDock">Cores e vistas</button>
   <button id="tClean">✕ Esconder tudo</button>
 </div>
@@ -122,6 +132,7 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
   <div class="tabs">
     <button data-tab="luzes" class="on">Luzes</button>
     <button data-tab="abrir">Abrir</button>
+    <button data-tab="pecas" class="wide" hidden>Montar (itens)</button>
   </div>
   <div data-sec="luzes">
     <button data-light="farol">Farol</button>
@@ -140,12 +151,28 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
     <button data-open="malas">Porta-malas</button>
     <button data-open="tudo" class="wide">Abrir / fechar tudo</button>
   </div>
+  <div data-sec="pecas" hidden>
+    <button data-peca="spoilerD">Spoiler diant.</button>
+    <button data-peca="spoilerT">Spoiler tras.</button>
+    <button data-peca="milha">Kit milha</button>
+    <button data-peca="angel">Angel eyes</button>
+    <button data-peca="pinca">Capa de pinça</button>
+    <button data-peca="bico">Tampa de bico</button>
+    <button data-peca="volante">Volante esport.</button>
+    <button data-peca="manopla">Manopla</button>
+    <button data-peca="bancos">Bancos couro</button>
+    <button data-peca="multimidia">Multimídia</button>
+    <button data-peca="vermelho">Detalhes verm.</button>
+    <button data-peca="motor">Filtro cônico</button>
+    <button data-peca="ponteira">Ponteira</button>
+    <button data-peca="som">Som porta-malas</button>
+  </div>
 </aside>
 <nav class="dock">
   <div class="tabs">
     <button data-tab="cor" class="on">Cor do carro</button>
-    <button data-tab="rodas">Rodas</button>
-    <button data-tab="antena">Antena</button>
+    <button data-tab="rodas" hidden>Rodas</button>
+    <button data-tab="antena" hidden>Antena</button>
     <button data-tab="vistas">Vistas</button>
   </div>
   <div class="group" data-sec="cor">

@@ -20,13 +20,15 @@ function naCaixaDeRoda({x, y, z}){
 
 let M = null, panos = null;
 /* tecido dos bancos de cada geracao: Life com salpicos azuis e vermelhos, 2012 cinza */
-export function fabric(life){
+export function fabric(life, couro){
   if(!M) return;
   panos ||= {
     life:{estampa:weave('#3a3d47', ['#4c5a86','#83434c','#2c2e36','#5d6278'], 1500), tecido:weave('#2e3034', ['#393c42','#24262a'], 1400)},
     novo:{estampa:weave('#66676b', ['#7d7e83','#505155','#8b8c90','#5b5c60'], 2000), tecido:weave('#3c3d41', ['#494a4e','#313236'], 1400)},
   };
-  const p = panos[life ? 'life' : 'novo']; M.estampa.map = p.estampa; M.tecido.map = p.tecido;
+  panos.couro ||= {estampa:weave('#1c1d20', ['#222327','#17181a'], 900), tecido:weave('#141517', ['#1a1b1e','#101113'], 900)};
+  const p = panos[couro ? 'couro' : life ? 'life' : 'novo']; M.estampa.map = p.estampa; M.tecido.map = p.tecido;
+  M.estampa.roughness = couro ? 0.48 : 0.95; M.tecido.roughness = couro ? 0.42 : 0.96;
 }
 function materials(){
   const mat = (name, color, roughness, map) => { const m = new THREE.MeshStandardMaterial({name, color, roughness, metalness:0, side:THREE.DoubleSide, envMapIntensity:0.7,

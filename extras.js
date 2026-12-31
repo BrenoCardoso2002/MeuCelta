@@ -1,7 +1,7 @@
 /* Monta o carro articulado, as luzes e os botoes. */
 import * as THREE from 'three';
 import {PANELS, split, toGroup, doorShape} from './pecas.js';
-import {engine, brakes, wheelWells} from './mecanica.js';
+import {engine, brakes, wheelWells, exhaust} from './mecanica.js';
 import {versions} from './versoes.js';
 import {depthMap} from './depth.js';
 import {sportWheels} from './rodas.js';
@@ -13,6 +13,7 @@ import {bootParts} from './malas.js';
 import {antennas} from './antena.js';
 import {LIFT, lowerWheels} from './altura.js';
 import {warpZ, warpBuckets, quarter} from './duasportas.js';
+import {modParts} from './mods.js';
 
 const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
   portaDD:{at:[0.87,0,-0.90], axis:'y', open:1.05},
@@ -45,7 +46,7 @@ export function assemble(parent, meshes, doors = 4){
   const volante = steering(parts.corpo);
   const body = toGroup(parts.corpo);
   const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
-  root.add(body, engine(), freios, wheelWells(), volante.group);
+  root.add(body, engine(), exhaust(), freios, wheelWells(), volante.group);
   for(const name in PANELS){
     if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
     if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
@@ -108,8 +109,8 @@ export function assemble(parent, meshes, doors = 4){
   }
   const lights = {};
   const both = f => [-1,1].map(f);
-  lights.farol = {glows:both(s => glow(surface(s*0.73,0.70,true), 0xfff1cf, 0.55)), pools:both(s => pool(s*0.7,-4.1,1.7,4.2,0xfff1cf))};
-  lights.milha = {glows:both(s => glow(surface(s*0.80,0.32,true), 0xf4f8ff, 0.36)), pools:both(s => pool(s*1.1,-3.1,1.8,2.0,0xdde8ff))};
+  lights.farol = {glows:both(s => glow(surface(s*0.73,0.668,true), 0xfff1cf, 0.34)), pools:both(s => pool(s*0.7,-4.1,1.7,4.2,0xfff1cf))};
+  lights.milha = {glows:both(s => glow(surface(s*0.80,0.32,true), 0xfff4dc, 0.24)), pools:both(s => pool(s*1.1,-3.1,1.8,2.0,0xdde8ff))};
   lights.setas = {};
   for(const [s,k] of [[-1,'E'],[1,'D']]) lights.setas[k] = {glows:[glow(surface(s*0.53,0.66,true), 0xff7a00, 0.34), glow(surface(s*0.70,1.03,false), 0xff9500, 0.34)], pools:[pool(s*1.05,-2.4,1.0,1.0,0xff8800), pool(s*1.0,2.45,1.0,1.0,0xff8800)]};
   lights.freio = {glows:both(s => glow(surface(s*0.72,0.90,false), 0xff1408, 0.46)), pools:both(s => pool(s*0.7,2.85,1.5,1.7,0xff1005))};
@@ -147,27 +148,47 @@ export function assemble(parent, meshes, doors = 4){
       if(power > 0){ m.color.lerp(new THREE.Color(color), 0.7); m.opacity = Math.max(opacity, 0.85); }
     }
   }
+  // lente do farol cristalina, para o conjunto de dentro aparecer
+  for(const n of ['farolE','farolD','setaFE','setaFD']) for(const m of lamps[n].mats){
+    m.userData.base = {color:new THREE.Color(0x8796a8), opacity:0.2}; m.color.copy(m.userData.base.color); m.opacity = 0.2;
+  }
+  function acender(name, on){
+    for(const m of lamps[name].mats){ const {color, opacity} = m.userData.base; m.color.copy(color); m.opacity = on ? 0.3 : opacity; m.emissive.set(0xfff3d6).multiplyScalar(on ? 0.45 : 0); }
+  }
   const state = {farol:false, milha:false, freio:false, seta:null}; // seta: 'E' | 'D' | 'alerta'
   let t0 = performance.now();
   function refresh(now){
     const blink = Math.floor((now - t0) / 380) % 2 === 0;
     const show = (l, on) => [...l.glows, ...l.pools].forEach(o => o.visible = on);
     show(lights.farol, state.farol); show(lights.milha, state.milha); show(lights.freio, state.freio);
-    halo.visible = state.freio; led.emissive.set(state.freio ? 0xff0000 : 0x000000).multiplyScalar(1.1);
+    halo.visible = state.freio; pecas.aceso(state.farol, state.milha); led.emissive.set(state.freio ? 0xff0000 : 0x000000).multiplyScalar(1.1);
     for(const k of ['E','D']){
       const on = blink && (state.seta === k || state.seta === 'alerta');
       show(lights.setas[k], on);
       paintLens('setaF'+k, 0xff7000, on ? 1.15 : 0); paintLens('setaT'+k, 0xff9500, on ? 1.6 : 0);
-      paintLens('farol'+k, 0xfff3d6, state.farol ? 1.5 : 0);
+      acender('farol'+k, state.farol); // a lente continua transparente: quem brilha e o projetor
       paintLens('freio'+k, 0xff1005, state.freio ? 1.4 : state.farol ? 0.45 : 0); // lanterna fraca junto com o farol
     }
   }
 
   const setTrim = versions(root, pivots.malas.inner, pieces, brakeLight);
-  const applyVersion = (v, original) => { setTrim(v, original); volante.set(v !== '2012'); };
+  const pecas = modParts(root, scene);
+  let ligadas = new Set();
+  const applyVersion = (v, original) => {
+    setTrim(v, original); volante.set(v !== '2012', ligadas.has('volante'), ligadas.has('bancos'));
+    root.traverse(o => { if(o.name === 'filtro') o.visible = !ligadas.has('motor'); });
+  };
   const sport = sportWheels(); sport.group.position.y = -LIFT; root.add(sport.group); // depois das medicoes da frente
   let current = 'life', wheel = 'original';
-  const refreshWheels = () => { applyVersion(current, wheel === 'original'); sport.set(wheel); };
+  const refreshWheels = () => { applyVersion(current, wheel === 'original'); sport.set(wheel); if(scene.position.y) pecas.set(ligadas, current); };
+  const milha = () => { // o Life so tem farol de milha quando ele e instalado
+    const b = document.querySelector('[data-light="milha"]');
+    b.disabled = current === 'life' && !ligadas.has('milha'); b.title = b.disabled ? 'O Life original não tem farol de milha' : '';
+    if(b.disabled && state.milha){ state.milha = false; sync(); }
+    // no Life o brilho sai da lente instalada; no 2012, do farol de milha de fabrica
+    const lentes = current === 'life' ? pecas.lentes('life') : null;
+    lights.milha.glows.forEach((g,i) => lentes ? g.position.copy(lentes[i]) : g.position.copy(surface((i ? 1 : -1)*0.80, 0.32, true)));
+  };
   const setVersion = v => { current = v; refreshWheels(); };
 
   const paintMat = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF'));
@@ -207,10 +228,12 @@ export function assemble(parent, meshes, doors = 4){
       last = performance.now(); bind(); sync();
     },
     setVersion(v){
-      setVersion(v);
-      const b = document.querySelector('[data-light="milha"]');
-      b.disabled = v === 'life'; b.title = b.disabled ? 'O Life não tem farol de milha' : '';
-      if(b.disabled){ state.milha = false; sync(); }
+      setVersion(v); milha();
+    },
+    setMods(novas){
+      const abrir = novas.has('som') && !ligadas.has('som') && ligadas.size + 1 === novas.size; // so quando liga o som sozinho
+      ligadas = new Set(novas); refreshWheels(); milha();
+      if(abrir){ pivots.malas.target = 1; sync(); }
     },
     panelAt(raycaster){ const h = raycaster.intersectObject(root, true)[0]; return h?.object.userData.panel; },
     update(){

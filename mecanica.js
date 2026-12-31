@@ -17,8 +17,8 @@ export function engine(){
   add(g, box(0.48,0.07,0.20), plastic, 0.05,0.635,-1.66);          // tampa de valvulas
   add(g, cyl(0.035,0.02), std(0xe3a400), 0.19,0.68,-1.66);         // bocal de oleo
   for(let i=0;i<4;i++) add(g, new THREE.TorusGeometry(0.1,0.022,10,20,Math.PI), plastic, -0.12+i*0.11,0.56,-1.53, 0,Math.PI/2,0); // coletor
-  add(g, box(0.26,0.11,0.22), plastic, -0.38,0.63,-1.76);          // caixa do filtro de ar
-  add(g, cyl(0.04,0.22), plastic, -0.2,0.64,-1.74, 0,0,Math.PI/2);
+  add(g, box(0.26,0.11,0.22), plastic, -0.38,0.63,-1.76).name = 'filtro';          // caixa do filtro de ar
+  add(g, cyl(0.04,0.22), plastic, -0.2,0.64,-1.74, 0,0,Math.PI/2).name = 'filtro';
   add(g, box(0.2,0.18,0.15), plastic, 0.44,0.52,-1.45);            // bateria
   add(g, cyl(0.014,0.035), red, 0.39,0.625,-1.45);
   add(g, cyl(0.014,0.035), alu, 0.49,0.625,-1.45);
@@ -27,6 +27,16 @@ export function engine(){
   add(g, cyl(0.03,0.015), std(0x1556c0), -0.46,0.665,-1.34);
   add(g, cyl(0.045,0.08), white, 0.34,0.63,-1.3);                  // fluido de freio
   add(g, cyl(0.022,0.6,12), plastic, -0.14,0.6,-1.93, 0.1,0,1.25);  // mangueira
+  return g;
+}
+
+/* escapamento: cano saindo por baixo do para-choque, do lado esquerdo */
+export function exhaust(){
+  const g = new THREE.Group(), aco = std(0x6e7176,0.85,0.45), fuligem = std(0x060607,0,1);
+  add(g, new THREE.CylinderGeometry(0.03,0.03,0.42,24,1,true), aco, -0.5,0.224,2.09, Math.PI/2);
+  add(g, new THREE.TorusGeometry(0.03,0.004,10,32), aco, -0.5,0.224,2.3);
+  add(g, new THREE.CircleGeometry(0.029,24), fuligem, -0.5,0.224,2.285);
+  add(g, cyl(0.055,0.34), std(0x202226,0.4,0.8), -0.46,0.275,1.8, Math.PI/2);           // abafador
   return g;
 }
 

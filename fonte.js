@@ -5,6 +5,7 @@ import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.j
 import {gunzipSync, strFromU8} from 'fflate';
 import {assemble} from './extras.js';
 import {LIFT} from './altura.js';
+import {PECAS} from './mods.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
@@ -75,8 +76,14 @@ function shadow(w, d, stops, y){
   m.rotation.x = -Math.PI/2; m.position.y = y; scene.add(m);
 }
 
+/* tres modos: o carro original, o modificado pronto (so muda a roda e a cor da antena)
+   e o montado, em que cada item liga e desliga */
+let modo = 'original', rodaPronta = 'grafite';
+const montagem = {pecas:new Set(), wheel:'original', antenna:'original'};
+const atual = () => modo === 'original' ? {pecas:new Set(), wheel:'original', antenna:'original'}
+  : modo === 'mod' ? {pecas:new Set(PECAS), wheel:rodaPronta, antenna:'tubarao'} : montagem;
 const rigs = {};
-let busy = false, rig = null, allMeshes = null, version = 'life', wheel = 'original', antenna = 'original', fin = ['#101114', 0.45];
+let busy = false, rig = null, allMeshes = null, version = 'life', fin = ['#101114', 0.45];
 const target = new THREE.Vector3(), size = new THREE.Vector3();
 let flight = null;
 const views = {geral:[1,0.34,-1], frente:[0,0.16,-1], lado:[1,0.1,0], traseira:[-0.55,0.28,1]};
@@ -131,7 +138,10 @@ const dome = new THREE.PointLight(0xfff0dc, 0, 3, 1.5); dome.position.set(0,1.42
 function enter(name){
   if(!rig) return;
   if(!seat){ // entrando: tira os menus da frente (dao para chamar de volta)
-    before = document.body.className; document.body.classList.add('no-panel', 'no-dock'); chrome(); }
+    before = document.body.className; document.body.classList.add('no-dock');
+    document.body.classList.toggle('no-panel', modo !== 'montar'); // montando, a lista de itens vem junto
+    if(modo === 'montar') document.querySelector('[data-tab="pecas"]').click();
+    chrome(); }
   seat = name; yaw = 0; pitch = -0.22; flight = null; spin(false); controls.enabled = false;
   camera.clearViewOffset(); camera.fov = innerWidth < innerHeight ? 88 : 68; camera.near = 0.03; dome.intensity = 0.7; glass(0.16);
   document.body.classList.add('inside');
@@ -207,7 +217,7 @@ function start(){
   const nomes = {life:['Life','2006–2011'], '2012':['','2012']};
   const buttons = [...document.querySelectorAll('[data-version]')];
   const choose = v => {
-    version = v; rig.setVersion(v); rig.setWheel(wheel); rig.setAntenna(antenna, ...fin);
+    version = v; rig.setVersion(v); aplicar();
     buttons.forEach(b => b.classList.toggle('on', b.dataset.version === v));
     $('title').innerHTML = '<b>Celta</b> ' + (nomes[v][0] ? nomes[v][0] : nomes[v][1]);
     $('years').textContent = (nomes[v][0] ? 'Geração ' + nomes[v][1] : 'Frente reestilizada') + ' · ' + rig.doors + ' portas';
@@ -229,17 +239,27 @@ function start(){
     }, 30));
   });
   buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
-  document.querySelectorAll('[data-antenna]').forEach(b => b.onclick = () => {
-    antenna = b.dataset.antenna; rig.setAntenna(antenna, ...fin);
-    $('finColors').hidden = antenna !== 'tubarao'; resize();
-    document.querySelectorAll('[data-antenna]').forEach(x => x.classList.toggle('on', x === b));
-  });
   document.querySelectorAll('[data-fin]').forEach(b => {
     b.style.background = b.dataset.fin;
     b.onclick = () => {
-      fin = [b.dataset.fin, +(b.dataset.metal ?? 0.45)]; rig.setAntenna(antenna, ...fin);
+      fin = [b.dataset.fin, +(b.dataset.metal ?? 0.45)]; aplicar();
       document.querySelectorAll('[data-fin]').forEach(x => x.classList.toggle('on', x === b));
     };
+  });
+  document.querySelectorAll('[data-mod]').forEach(b => b.onclick = () => {
+    modo = b.dataset.mod;
+    if(modo === 'montar'){ // abre a lista de itens
+      document.body.classList.remove('no-panel', 'clean');
+      if(innerWidth <= 900) document.body.classList.add('no-dock');
+      chrome(); document.querySelector('[data-tab="pecas"]').hidden = false; document.querySelector('[data-tab="pecas"]').click();
+    }
+    aplicar();
+  });
+  document.querySelectorAll('[data-antenna]').forEach(b => b.onclick = () => { montagem.antenna = b.dataset.antenna; aplicar(); });
+  document.querySelectorAll('[data-peca]').forEach(b => b.onclick = () => {
+    const p = b.dataset.peca;
+    if(!montagem.pecas.delete(p)) montagem.pecas.add(p);
+    aplicar();
   });
   choose('life');
   go('geral', true); spin(true);
@@ -297,8 +317,25 @@ document.querySelectorAll('[data-color]').forEach(b => {
   };
 });
 document.querySelectorAll('[data-wheel]').forEach(b => b.onclick = () => {
-  wheel = b.dataset.wheel; rig?.setWheel(wheel);
-  document.querySelectorAll('[data-wheel]').forEach(x => x.classList.toggle('on', x === b));
+  if(modo === 'mod') rodaPronta = b.dataset.wheel; else montagem.wheel = b.dataset.wheel;
+  aplicar();
 });
+/* poe no carro o que o modo atual manda e mostra so os controles que valem nele */
+function aplicar(){
+  if(!rig) return;
+  const a = atual(), marca = (sel, f) => document.querySelectorAll(sel).forEach(b => { const on = f(b); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  rig.setMods(a.pecas); rig.setWheel(a.wheel); rig.setAntenna(a.antenna, ...fin);
+  marca('[data-mod]', b => b.dataset.mod === modo);
+  marca('[data-peca]', b => a.pecas.has(b.dataset.peca));
+  marca('[data-wheel]', b => b.dataset.wheel === a.wheel);
+  marca('[data-antenna]', b => b.dataset.antenna === a.antenna);
+  document.querySelectorAll('[data-antenna]').forEach(b => b.hidden = modo !== 'montar');
+  $('finColors').hidden = a.antenna !== 'tubarao';
+  for(const [tab, some, volta] of [['rodas', modo === 'original', 'cor'], ['antena', modo === 'original', 'cor'], ['pecas', modo !== 'montar', 'luzes']]){
+    const b = document.querySelector(`[data-tab="${tab}"]`); b.hidden = some;
+    if(some && b.classList.contains('on')) document.querySelector(`[data-tab="${volta}"]`).click();
+  }
+  resize();
+}
 $('spin').onclick = () => { leave(); spin(!controls.autoRotate); };
 setTimeout(() => { try { start(); } catch(e) { console.error(e); $('loading').textContent = 'Não consegui carregar o carro: ' + e.message; } }, 60);
