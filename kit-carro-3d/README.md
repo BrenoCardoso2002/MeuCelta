@@ -12,11 +12,12 @@ Anexe o `kit-carro-3d.zip` e **cole esta mensagem**, trocando o carro:
 Descompacte o zip e leia COMECE-AQUI.md, AGENTS.md e carro-3d/SKILL.md antes de responder.
 Quero um SITE FUNCIONANDO em 3D, igual ao do Celta que está no kit, para este carro:
 New Fiesta Hatch 1.6 2016, 4 portas.
-Crie você o modelo do carro por código, a partir de pesquisa e fotos. Tudo de graça: não tenho
-modelo 3D e não vou comprar nada. Não gere imagem, mockup nem plano: me entregue os arquivos do site.
+Primeiro me peça um modelo 3D grátis e faça o seu questionário. Se eu não tiver modelo, crie o
+carro por código, a partir de pesquisa e fotos. Tudo de graça, não vou comprar nada.
+Não gere imagem, mockup nem plano: a entrega são os arquivos do site.
 ```
 
-Abra o site que ele entregar e mande prints (principalmente de lado) do que estiver errado.
+Ela vai pedir um modelo 3D e fazer várias perguntas. Responda o que souber (ou "não sei") e anexe o modelo, se achar um. Depois abra o site que ela entregar e mande prints (principalmente de lado) do que estiver errado.
 
 ### No computador (Claude Code, Codex, Gemini CLI)
 
@@ -24,7 +25,7 @@ Abra a pasta com a IA e peça o carro: "Faz o meu: New Fiesta 1.6 2016". Ela lê
 
 ## O que você precisa ter
 
-Nada pago e nenhum modelo 3D: a IA cria o carro. Ajudam, se você tiver, fotos do seu carro. Um modelo pronto grátis, se existir, deixa mais realista.
+Nada pago. Um modelo 3D grátis do seu carro é o que mais deixa realista; sem ele, a IA cria o carro por código. Fotos do seu carro também ajudam.
 
 ## Aviso
 

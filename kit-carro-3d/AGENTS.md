@@ -10,11 +10,9 @@ As fotos em `carro-3d/alvo/` são o site do Celta rodando: é isso que tem que s
 
 ## Como trabalhar
 
-Quando o usuário disser um **modelo de carro e um ano**, leia `carro-3d/SKILL.md` inteiro e siga as etapas. Leia cada referência quando chegar na etapa. Comece a partir de `carro-3d/modelo-do-zero/` e copie as técnicas de `carro-3d/exemplo-celta/`.
+Quando o usuário disser um **modelo de carro e um ano**, leia `carro-3d/SKILL.md` inteiro e siga as etapas. Leia cada referência quando chegar na etapa. Comece a partir de `carro-3d/modelo-base/` se houver modelo 3D, ou de `carro-3d/modelo-do-zero/` se não houver, e copie as técnicas de `carro-3d/exemplo-celta/`.
 
-**Você cria o modelo do carro por código, a partir de pesquisa e fotos. Tudo de graça: não peça para comprar nada e não pare esperando um arquivo 3D.**
-
-Já na primeira resposta entregue o site com o carro criado (mesmo que ainda simples), diga o que é aproximação e pergunte o que falta. Fotos do carro do usuário ajudam, mas não são obrigatórias.
+**A primeira resposta pede um modelo 3D grátis, para ficar realista, e faz o questionário de `carro-3d/referencias/10-perguntas.md`.** Espere a resposta. Sem modelo, crie o carro por código, a partir de pesquisa e fotos. Tudo de graça: não peça para comprar nada e não insista no arquivo. Fotos do carro do usuário ajudam, mas não são obrigatórias.
 
 Crie o projeto novo numa pasta própria (ex.: `visualizador-gol-2011/`), fora deste kit. Não altere o kit.
 

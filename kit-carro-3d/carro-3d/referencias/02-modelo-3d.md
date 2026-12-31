@@ -1,8 +1,6 @@
 # 2. O modelo do carro: você cria, de graça
 
-**Nunca peça para o usuário comprar modelo, e não pare esperando um arquivo.** O padrão é criar o carro por código, a partir da ficha e das fotos.
-
-Exceção: o usuário já anexou um modelo, ou você achou um **grátis** (com licença que permite) e ele quis baixar. Aí use-o (veja o fim deste arquivo), porque fica mais realista. Ofereça isso em uma linha, sem travar o trabalho.
+**Primeiro peça um modelo grátis** (veja `10-perguntas.md`): é o que mais aumenta o realismo. **Nunca peça para comprar.** Se o usuário mandou um, ou quis baixar um grátis com licença que permite, use-o (veja o fim deste arquivo). Se ele não tem, crie o carro por código, a partir da ficha e das fotos, sem insistir.
 
 ## Criar do zero: comece de `modelo-do-zero/`
 

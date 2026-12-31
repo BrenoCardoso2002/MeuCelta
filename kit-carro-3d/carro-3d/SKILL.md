@@ -17,13 +17,9 @@ Entrada: **modelo e ano** (ex.: "Gol G5 2011"). Saída: um site estático, que a
 
 O padrão de qualidade é o visualizador de Celta em `exemplo-celta/`. O objetivo não é "um carro 3D": é o dono do carro olhar e reconhecer o dele.
 
-## Antes de começar
+## Antes de começar: peça o modelo e faça o questionário
 
-Pergunte só o que a pesquisa não responde, tudo de uma vez:
-
-1. Versão/acabamento (se a pesquisa mostrar versões visualmente diferentes) e número de portas.
-2. Ele tem o carro ou pensa em comprar? Se tem, peça fotos (frente, traseira, lado, painel, porta-malas, motor). Foto do dono vale mais que foto de anúncio.
-3. Modificações que interessam (ou "as populares desse carro").
+Na primeira resposta, siga `referencias/10-perguntas.md`: peça um modelo 3D **grátis** para ficar realista e faça as perguntas, tudo numa mensagem só. Espere a resposta antes de criar o site. Se ele disser que não tem modelo, crie por código; se disser "faz logo", faça com o que tiver e diga o que assumiu.
 
 Confira o que você consegue fazer: **buscar na web**, **ver imagens** e **rodar comandos**. Se faltar um, diga qual e o que o usuário precisa fazer no seu lugar (por exemplo, baixar fotos e anexar). Nunca finja que viu uma foto.
 
@@ -32,7 +28,7 @@ Confira o que você consegue fazer: **buscar na web**, **ver imagens** e **rodar
 | # | Etapa | Referência | Só avance quando |
 |---|---|---|---|
 | 1 | Pesquisa e ficha do carro | `referencias/01-pesquisa.md` | a ficha tem fontes e fotos de todos os ângulos, e o usuário confirmou a versão |
-| 2 | **Criar** o modelo do carro (grátis, por código) | `referencias/02-modelo-3d.md` | a vista de lado bate com a foto e as medidas com a ficha |
+| 2 | Modelo do carro: o que ele mandou, ou **criado** por código | `referencias/02-modelo-3d.md` | a vista de lado bate com a foto e as medidas com a ficha |
 | 3 | Estrutura do código | `referencias/03-arquitetura.md` | o carro aparece girando, sem erro no console |
 | 4 | Realismo | `referencias/04-realismo.md` | frente, traseira, lado e interior batem com as fotos |
 | 5 | Interface | `referencias/06-interface.md` | funciona no computador e no celular |
@@ -42,7 +38,7 @@ Confira o que você consegue fazer: **buscar na web**, **ver imagens** e **rodar
 
 `referencias/08-verificacao.md` vale em **todas** as etapas: cada mudança visual é conferida por screenshot antes de você dizer que ficou pronta.
 
-Comece de `modelo-do-zero/`, que já gera o carro por código. Só use `modelo-base/` se houver um arquivo de modelo. Sem terminal, use `three-kit.js` (`window.KIT`) no lugar de `npm` e `import`.
+Com arquivo de modelo, comece de `modelo-base/`. Sem, comece de `modelo-do-zero/`, que gera o carro por código. Sem terminal, use `three-kit.js` (`window.KIT`) no lugar de `npm` e `import`.
 
 **Tudo de graça:** nunca peça para comprar modelo, textura, plugin ou serviço.
 
