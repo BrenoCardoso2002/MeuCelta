@@ -4,17 +4,23 @@ Você fala o carro e o ano, a IA pesquisa fotos e monta um visualizador 3D no pa
 
 ## Como usar
 
-Abra esta pasta com a IA e escreva, por exemplo:
+### Chat (ChatGPT, Claude, Gemini)
 
-> Faz o meu: Gol G5 1.0 2011, 4 portas. Quero ver com as modificações também.
+Anexe o `kit-carro-3d.zip` e **cole esta mensagem**, trocando o carro:
 
-| IA | Como |
-|---|---|
-| **Claude Code** | abra a pasta; ele lê o `CLAUDE.md`. Para usar em qualquer pasta, copie `carro-3d/` para `~/.claude/skills/carro-3d/` |
-| **Gemini CLI** | abra a pasta; ele lê o `GEMINI.md` |
-| **ChatGPT / Codex** | o Codex lê o `AGENTS.md`. No ChatGPT comum, anexe o kit em um zip e diga "siga o AGENTS.md" |
+```
+Descompacte o zip e leia COMECE-AQUI.md, AGENTS.md e carro-3d/SKILL.md antes de responder.
+Quero um SITE FUNCIONANDO em 3D, igual ao do Celta que está no kit, para este carro:
+New Fiesta Hatch 1.6 2016, 4 portas.
+Não gere imagem, mockup nem plano: me entregue os arquivos do site.
+Comece me dizendo onde baixo o modelo 3D do carro e o que mais precisa de mim.
+```
 
-A IA precisa **buscar na web e ver imagens**; para montar e testar, também precisa rodar comandos (Node 22+). No chat sem terminal ela pesquisa e escreve o código, mas quem roda e manda os prints é você.
+Depois anexe o modelo 3D quando ele pedir, abra o site que ele entregar e mande prints do que estiver errado.
+
+### No computador (Claude Code, Codex, Gemini CLI)
+
+Abra a pasta com a IA e peça o carro: "Faz o meu: New Fiesta 1.6 2016". Ela lê o `AGENTS.md`, roda e testa sozinha. É o jeito que dá o melhor resultado, porque foi assim que o Celta foi feito: muitas rodadas de rodar, olhar e corrigir.
 
 ## O que você precisa ter
 

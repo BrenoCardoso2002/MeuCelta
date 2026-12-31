@@ -5,6 +5,14 @@ description: Cria um visualizador 3D web realista de um carro específico a part
 
 # Carro 3D realista
 
+## A entrega é um SITE FUNCIONANDO
+
+O usuário quer **os arquivos de um site** como o visualizador do Celta: abre o `index.html` e o carro está lá em 3D, girando, com portas, luzes, interior, versões, os três modos (Original, Modificado, Montar o meu) e a altura em cm.
+
+**Não vale como entrega:** imagem gerada, mockup, "direção visual", conceito de interface, lista de funcionalidades ou plano em texto. **Não gere nenhuma imagem.** Texto só para perguntar o que falta ou explicar o que foi entregue.
+
+As fotos em `alvo/` são o site do Celta rodando: é isso que tem que sair, com o carro pedido.
+
 Entrada: **modelo e ano** (ex.: "Gol G5 2011"). Saída: um site estático, que abre por `index.html`, com o carro em 3D **parecido com o de verdade**.
 
 O padrão de qualidade é o visualizador de Celta em `exemplo-celta/`. O objetivo não é "um carro 3D": é o dono do carro olhar e reconhecer o dele.
@@ -33,6 +41,8 @@ Confira o que você consegue fazer: **buscar na web**, **ver imagens** e **rodar
 | 8 | Publicação (só se pedirem) | `referencias/09-publicacao.md` | o usuário aprovou |
 
 `referencias/08-verificacao.md` vale em **todas** as etapas: cada mudança visual é conferida por screenshot antes de você dizer que ficou pronta.
+
+Comece sempre de `modelo-base/index.html`, que já abre um modelo 3D com a luz e a câmera certas. Sem terminal, use `modelo-base/three-kit.js` (`window.KIT`) no lugar de `npm` e `import`.
 
 ## Regras
 
