@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+<title>Meu Celta</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;overflow:hidden;font:14px "Segoe UI",system-ui,sans-serif;color:#eef1f6;
+  background:radial-gradient(ellipse 90% 70% at 50% 45%,#3a4252 0%,#1a1e27 55%,#0b0d11 100%)}
+/* preso na tela: se o desenho alargar a pagina no celular, os menus vao parar fora dela */
+canvas{display:block;position:fixed;left:0;top:0;width:100%!important;height:100%!important;cursor:grab}
+canvas:active{cursor:grabbing}
+header{position:fixed;top:32px;left:40px;pointer-events:none;z-index:1}
+header small{display:block;letter-spacing:.45em;font-size:12px;color:#d9b45a;font-weight:600}
+header h1{margin:4px 0 0;font-size:54px;font-weight:200;letter-spacing:-.01em;line-height:1}
+header h1 b{font-weight:700}
+header p{margin:8px 0 0;color:#8e97a8}
+.dock{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px);
+  padding:12px 20px;border-radius:22px;background:#ffffff12;border:1px solid #ffffff1f;backdrop-filter:blur(14px);box-shadow:0 18px 50px #0008}
+.group{display:flex;gap:8px;align-items:center}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:8px 14px;border-radius:999px;transition:.2s}
+button:hover{background:#ffffff1a}
+button.on{background:#eef1f6;color:#12151b;font-weight:600}
+button[data-color],button[data-fin]{width:28px;height:28px;padding:0;border:1px solid #ffffff55}
+button[data-color]:hover,button[data-fin]:hover{transform:scale(1.15)}
+button[data-color].on,button[data-fin].on{box-shadow:0 0 0 2px #12151b,0 0 0 4px #d9b45a}
+/* cada menu mostra uma secao por vez */
+.tabs{display:flex;gap:4px;padding:4px;border-radius:999px;background:#00000040}
+.dock .tabs button{font-size:13px}
+.dock .tabs button.on,.panel .tabs button.on{background:#d9b45a;color:#12151b}
+.group.antenna{flex-wrap:wrap;justify-content:center}
+#finColors{display:flex;gap:10px;align-items:center;margin-left:10px}
+#colorName{min-width:64px;color:#aab3c3}
+.panel{position:fixed;right:22px;top:50%;transform:translateY(-50%);width:196px;max-height:calc(100% - 190px);overflow:auto;padding:14px;border-radius:20px;background:#ffffff12;border:1px solid #ffffff1f;backdrop-filter:blur(14px);box-shadow:0 18px 50px #0008;z-index:1}
+.panel .tabs{grid-template-columns:1fr 1fr;border-radius:14px;margin-bottom:10px}
+.panel div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.panel button{border:1px solid #ffffff22;border-radius:10px;padding:7px 4px;font-size:13px}
+.panel .wide{grid-column:span 2}
+.panel .tabs .wide{grid-column:span 2}
+.panel div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.panel [data-sec="pecas"] button{white-space:normal;line-height:1.2;font-size:12px}
+button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+.toolbar,.seats{position:fixed;display:flex;gap:6px;z-index:3;padding:5px;border-radius:999px;background:#12151bb0;border:1px solid #ffffff22;backdrop-filter:blur(14px)}
+.toolbar{top:18px;right:22px}
+.toolbar button,.seats button{font-size:13px;padding:7px 12px}
+.toolbar button[aria-pressed="true"]{background:#ffffff24}
+.seats{display:none;left:50%;top:74px;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 16px);border-radius:22px}
+#enter{border:1px solid #d9b45a;color:#f2d590}
+body.no-panel .panel,body.no-dock .dock,body.clean .panel,body.clean .dock,body.clean header{display:none}
+body.inside .seats{display:flex}
+/* dentro do carro fica so a troca de versao e de portas */
+body.inside header{display:block;top:18px;left:22px}
+body.inside header small,body.inside header h1,body.inside header p{display:none}
+body.inside .versions{margin-top:0;background:#12151bb0;backdrop-filter:blur(14px)}
+body.inside.clean header{display:none}
+@media(max-width:900px){
+  .toolbar{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,0px) + 16px);white-space:nowrap}
+  body.no-dock .toolbar,body.clean .toolbar{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .panel{top:auto;bottom:calc(var(--dock,0px) + 68px);right:8px;left:8px;width:auto;transform:none;max-height:40vh;padding:10px}
+  body.no-dock .panel{bottom:64px}
+  .panel div{grid-template-columns:repeat(4,1fr)}
+  .panel .tabs{grid-template-columns:1fr 1fr;margin-bottom:8px}
+  .panel button{font-size:12px;padding:8px 2px}
+  .seats{top:12px}
+  body.inside header{top:112px;left:8px}
+  body.inside .panel{max-height:30vh}
+  .panel [data-sec="pecas"]{grid-template-columns:repeat(3,1fr)}
+  body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
+}
+body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
+.wheels small{color:#aab3c3}
+.wheels i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;border:1px solid #ffffff66}
+@media(max-width:700px){.wheels small{display:none}.wheels i{margin-right:4px}.dock .wheels button{padding:7px 8px}}
+.row{display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 40px)}
+.versions{display:inline-flex;gap:4px;margin-top:12px;padding:4px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff1f;pointer-events:auto}
+@media(max-width:700px){header p{display:none}.versions{margin-top:10px}.versions button{padding:6px 12px;font-size:13px}}
+button:disabled{opacity:.35;cursor:default;background:transparent}
+#loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;letter-spacing:.3em;text-transform:uppercase;color:#aab3c3;transition:opacity .6s;pointer-events:none}
+#loading.gone{opacity:0}
+@media(max-width:700px){header{top:18px;left:20px}header h1{font-size:36px}header p{display:none}.dock{gap:8px;bottom:8px;padding:10px 8px;bottom:calc(8px + env(safe-area-inset-bottom))}.dock .group{gap:4px}.dock button:not([data-color]):not([data-fin]){padding:7px 9px;font-size:13px}.dock .tabs{gap:2px}#colorName{display:none}}
+/* selo "Powered by Netlify": fica preso no canto de baixo, entao os menus sobem */
+body:has(#nl-badge-frame){--badge:58px}
+body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-bottom))}
+@media(max-width:900px){
+  .toolbar,body.no-dock .toolbar,body.clean .toolbar{bottom:calc(var(--dock,0px) + var(--badge,8px) + 8px + env(safe-area-inset-bottom))}
+  body.no-dock .toolbar,body.clean .toolbar{bottom:calc(var(--badge,10px) + env(safe-area-inset-bottom))}
+  .panel{bottom:calc(var(--dock,0px) + var(--badge,8px) + 60px + env(safe-area-inset-bottom))}
+  body.no-dock .panel{bottom:calc(var(--badge,10px) + 54px + env(safe-area-inset-bottom))}
+}
+/* no celular o desfoque por cima do 3D pesa muito: fundo solido no lugar */
+@media(pointer:coarse){
+  .dock,.panel,.toolbar,.seats,body.inside .versions{backdrop-filter:none;background:#1c2029ee}
+}
+/* altura do carro (so no Montar o meu) */
+.ride{flex-wrap:wrap;justify-content:center}
+.ride input{width:160px;accent-color:#d9b45a;cursor:pointer}
+.ride p{margin:0 6px;min-width:128px;text-align:center;line-height:1.25}
+.ride b{display:block}
+.ride small{display:block;color:#aab3c3;font-size:12px}
+.ride #lei{color:#ff8a80}
+#wait{position:fixed;left:50%;top:42%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;border:4px solid #ffffff22;border-top-color:#d9b45a;animation:gira .8s linear infinite;pointer-events:none;z-index:2}
+@keyframes gira{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <small>CHEVROLET</small>
+  <h1 id="title"><b>Celta</b> Life</h1>
+  <p id="years">Geração 2006–2011</p>
+  <div class="row">
+    <div class="versions">
+      <button data-version="life">Life</button>
+      <button data-version="2012">2012</button>
+    </div>
+    <div class="versions">
+      <button data-doors="4" class="on">4 portas</button>
+      <button data-doors="2">2 portas</button>
+    </div>
+    <div class="versions">
+      <button data-mod="original" class="on">Original</button>
+      <button data-mod="mod">Modificado</button>
+      <button data-mod="montar">Montar o meu</button>
+    </div>
+  </div>
+</header>
+<div id="loading">Carregando</div>
+<div id="wait" role="status" aria-label="Carregando" hidden></div>
+<div class="toolbar">
+  <button id="tPanel">Luzes e peças</button>
+  <button id="tDock">Cores e vistas</button>
+  <button id="tClean">✕ Esconder tudo</button>
+</div>
+<div class="seats">
+  <button data-seat="motorista">Motorista</button>
+  <button data-seat="passageiro">Passageiro</button>
+  <button data-seat="trasE">Atrás esq.</button>
+  <button data-seat="trasD">Atrás dir.</button>
+  <button id="leave">Sair do carro</button>
+</div>
+<aside class="panel">
+  <div class="tabs">
+    <button data-tab="luzes" class="on">Luzes</button>
+    <button data-tab="abrir">Abrir</button>
+    <button data-tab="pecas" class="wide" hidden>Montar (itens)</button>
+  </div>
+  <div data-sec="luzes">
+    <button data-light="farol">Farol</button>
+    <button data-light="milha">Milha</button>
+    <button data-light="seta:E">◀ Seta</button>
+    <button data-light="seta:D">Seta ▶</button>
+    <button data-light="seta:alerta" class="wide">▲ Pisca-alerta</button>
+    <button data-light="freio" class="wide">Luz de freio</button>
+  </div>
+  <div data-sec="abrir" hidden>
+    <button data-open="portaDE">Diant. esq.</button>
+    <button data-open="portaDD">Diant. dir.</button>
+    <button data-open="portaTE">Tras. esq.</button>
+    <button data-open="portaTD">Tras. dir.</button>
+    <button data-open="capo">Capô</button>
+    <button data-open="malas">Porta-malas</button>
+    <button data-open="tudo" class="wide">Abrir / fechar tudo</button>
+  </div>
+  <div data-sec="pecas" hidden>
+    <button data-peca="spoilerD">Spoiler diant.</button>
+    <button data-peca="spoilerT">Spoiler tras.</button>
+    <button data-peca="milha">Kit milha</button>
+    <button data-peca="angel">Angel eyes</button>
+    <button data-peca="pinca">Capa de pinça</button>
+    <button data-peca="bico">Tampa de bico</button>
+    <button data-peca="volante">Volante esport.</button>
+    <button data-peca="manopla">Manopla</button>
+    <button data-peca="bancos">Bancos couro</button>
+    <button data-peca="multimidia">Multimídia</button>
+    <button data-peca="vermelho">Detalhes verm.</button>
+    <button data-peca="motor">Filtro cônico</button>
+    <button data-peca="ponteira">Ponteira</button>
+    <button data-peca="som">Som porta-malas</button>
+  </div>
+</aside>
+<nav class="dock">
+  <div class="tabs">
+    <button data-tab="cor" class="on">Cor do carro</button>
+    <button data-tab="rodas" hidden>Rodas</button>
+    <button data-tab="antena" hidden>Antena</button>
+    <button data-tab="altura" hidden>Altura</button>
+    <button data-tab="vistas">Vistas</button>
+  </div>
+  <div class="group" data-sec="cor">
+    <button data-color="#b9bec4" data-metal="0.75" title="Prata" class="on"></button>
+    <button data-color="#f4f5f6" data-metal="0.15" title="Branco"></button>
+    <button data-color="#101114" title="Preto"></button>
+    <button data-color="#b3101c" title="Vermelho"></button>
+    <span id="colorName">Prata</span>
+  </div>
+  <div class="group wheels" data-sec="rodas" hidden>
+    <button data-wheel="original" class="on">Original</button>
+    <button data-wheel="bronze"><i style="background:#8a6a46"></i>Bronze</button>
+    <button data-wheel="grafite"><i style="background:#60656d"></i>Grafite</button>
+    <button data-wheel="prata"><i style="background:#c9ccd1"></i>Prata</button>
+  </div>
+  <div class="group antenna" data-sec="antena" hidden>
+    <button data-antenna="original" class="on">Original</button>
+    <button data-antenna="tubarao">Tubarão</button>
+    <span id="finColors" hidden>
+      <button data-fin="#b9bec4" data-metal="0.75" title="Antena prata"></button>
+      <button data-fin="#f4f5f6" data-metal="0.15" title="Antena branca"></button>
+      <button data-fin="#101114" title="Antena preta" class="on"></button>
+      <button data-fin="#b3101c" title="Antena vermelha"></button>
+    </span>
+  </div>
+  <div class="group ride" data-sec="altura" hidden>
+    <input id="ride" type="range" min="-6" max="3" step="0.5" value="0" aria-label="Altura do carro">
+    <p><b id="vao">11,5 cm do chão</b><small id="delta">altura original</small><small id="lei" hidden>abaixo do mínimo legal (10 cm)</small></p>
+    <button id="rideReset">Original</button>
+  </div>
+  <div class="group" data-sec="vistas" hidden>
+    <button data-view="geral">Geral</button>
+    <button data-view="frente">Frente</button>
+    <button data-view="lado">Lado</button>
+    <button data-view="traseira">Traseira</button>
+    <button id="spin">⟳ Girar</button>
+  </div>
+  <button id="enter">Entrar no carro</button>
+</nav>
+<script src="realista.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
