@@ -8,6 +8,7 @@ import {sportWheels} from './rodas.js';
 import {cleanInterior} from './limpeza.js';
 import {doorCard} from './forro.js';
 import {bootParts} from './malas.js';
+import {antennas} from './antena.js';
 import {LIFT, lowerWheels} from './altura.js';
 import {warpZ, warpBuckets, quarter} from './duasportas.js';
 
@@ -37,6 +38,7 @@ export function assemble(parent, meshes, doors = 4){
   }
   if(doors === 2){ const paint = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF')); root.add(quarter(parts.corpo.get(paint), paint)); }
   lowerWheels(parts);
+  const antenna = antennas(parts.corpo); // antes de montar o corpo
   const body = toGroup(parts.corpo);
   const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
   root.add(body, engine(), freios, wheelWells());
@@ -74,6 +76,7 @@ export function assemble(parent, meshes, doors = 4){
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.62,8), new THREE.MeshStandardMaterial({color:0x999ca2, metalness:0.9, roughness:0.3}));
   rod.position.set(0.52,0.98,-1.93); rod.rotation.x = -0.12; rod.visible = false; root.add(rod);
   scene.add(root); root.updateMatrixWorld(true);
+  root.add(antenna.group);
 
   /* --- luzes --- */
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -181,7 +184,7 @@ export function assemble(parent, meshes, doors = 4){
   scene.position.y = LIFT; scene.updateMatrixWorld(true); // so depois de medir tudo
   let last = performance.now();
   return {
-    root, toggle, doors,
+    root, toggle, doors, setAntenna:antenna.set,
     setWheel(name){ wheel = name; refreshWheels(); },
     // o carro montado fica guardado: trocar de 4 para 2 portas depois so liga e desliga
     show(on){

@@ -72,7 +72,7 @@ function shadow(w, d, stops, y){
 }
 
 const rigs = {};
-let busy = false, rig = null, allMeshes = null, version = 'life', wheel = 'original';
+let busy = false, rig = null, allMeshes = null, version = 'life', wheel = 'original', antenna = 'original';
 const target = new THREE.Vector3(), size = new THREE.Vector3();
 let flight = null;
 const views = {geral:[1,0.34,-1], frente:[0,0.16,-1], lado:[1,0.1,0], traseira:[-0.55,0.28,1]};
@@ -102,7 +102,8 @@ function resize(){
   document.body.style.setProperty('--dock', dock + 'px');
   const open = !document.body.classList.contains('no-panel') && !document.body.classList.contains('clean');
   const wide = innerWidth > 900;
-  camera.setViewOffset(innerWidth, innerHeight, wide && open ? 105 : 0, !wide && open ? innerHeight*0.2 : 0, innerWidth, innerHeight);
+  const cls = document.body.classList, lifted = !cls.contains('clean') && (!cls.contains('no-panel') || !cls.contains('no-dock'));
+  camera.setViewOffset(innerWidth, innerHeight, wide && open ? 105 : 0, !wide && lifted ? innerHeight*0.12 : 0, innerWidth, innerHeight);
   camera.updateProjectionMatrix(); }
 
 /* menus que dao para esconder */
@@ -202,7 +203,7 @@ function start(){
   const nomes = {life:['Life','2006–2011'], '2012':['','2012']};
   const buttons = [...document.querySelectorAll('[data-version]')];
   const choose = v => {
-    version = v; rig.setVersion(v); rig.setWheel(wheel);
+    version = v; rig.setVersion(v); rig.setWheel(wheel); rig.setAntenna(antenna);
     buttons.forEach(b => b.classList.toggle('on', b.dataset.version === v));
     $('title').innerHTML = '<b>Celta</b> ' + (nomes[v][0] ? nomes[v][0] : nomes[v][1]);
     $('years').textContent = (nomes[v][0] ? 'Geração ' + nomes[v][1] : 'Frente reestilizada') + ' · ' + rig.doors + ' portas';
@@ -224,6 +225,10 @@ function start(){
     }, 30));
   });
   buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
+  document.querySelectorAll('[data-antenna]').forEach(b => b.onclick = () => {
+    antenna = b.dataset.antenna; rig.setAntenna(antenna);
+    document.querySelectorAll('[data-antenna]').forEach(x => x.classList.toggle('on', x === b));
+  });
   choose('life');
   go('geral', true); spin(true);
   renderer.setAnimationLoop(() => {

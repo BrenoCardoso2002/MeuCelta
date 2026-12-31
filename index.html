@@ -15,7 +15,7 @@ header small{display:block;letter-spacing:.45em;font-size:12px;color:#d9b45a;fon
 header h1{margin:4px 0 0;font-size:54px;font-weight:200;letter-spacing:-.01em;line-height:1}
 header h1 b{font-weight:700}
 header p{margin:8px 0 0;color:#8e97a8}
-.dock{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px);
+.dock{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;width:max-content;max-width:calc(100% - 24px);
   padding:12px 20px;border-radius:22px;background:#ffffff12;border:1px solid #ffffff1f;backdrop-filter:blur(14px);box-shadow:0 18px 50px #0008}
 .group{display:flex;gap:8px;align-items:center}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:8px 14px;border-radius:999px;transition:.2s}
@@ -142,6 +142,10 @@ body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-b
     <button data-wheel="bronze"><i style="background:#8a6a46"></i>Bronze</button>
     <button data-wheel="grafite"><i style="background:#60656d"></i>Grafite</button>
     <button data-wheel="prata"><i style="background:#c9ccd1"></i>Prata</button>
+  </div>
+  <div class="group">
+    <button data-antenna="original" class="on">Antena original</button>
+    <button data-antenna="tubarao">Tubarão</button>
   </div>
   <div class="group">
     <button data-view="geral">Geral</button>
