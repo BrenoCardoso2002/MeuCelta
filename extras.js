@@ -160,7 +160,6 @@ export function assemble(parent, meshes, doors = 4){
 
   /* --- botoes e clique --- */
   const buttons = [...document.querySelectorAll('[data-light],[data-open]')];
-  buttons.forEach(b => b.hidden = /^portaT/.test(b.dataset.open) && doors === 2);
   const sync = () => buttons.forEach(b => {
     const l = b.dataset.light, o = b.dataset.open;
     const on = l ? (l.startsWith('seta:') ? state.seta === l.slice(5) : state[l])
@@ -168,7 +167,7 @@ export function assemble(parent, meshes, doors = 4){
     b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on);
   });
   const toggle = name => { pivots[name].target = pivots[name].target ? 0 : 1; sync(); };
-  buttons.forEach(b => b.onclick = () => {
+  const bind = () => buttons.forEach(b => { b.hidden = /^portaT/.test(b.dataset.open) && doors === 2; b.onclick = () => {
     const l = b.dataset.light, o = b.dataset.open;
     if(l){
       if(l.startsWith('seta:')){ state.seta = state.seta === l.slice(5) ? null : l.slice(5); t0 = performance.now(); }
@@ -176,15 +175,22 @@ export function assemble(parent, meshes, doors = 4){
     } else if(o === 'tudo'){ const v = Object.values(pivots).every(p => p.target) ? 0 : 1; Object.values(pivots).forEach(p => p.target = v); }
     else return toggle(o);
     sync();
-  });
+  }; });
 
-  sync();
+  bind(); sync();
   scene.position.y = LIFT; scene.updateMatrixWorld(true); // so depois de medir tudo
   let last = performance.now();
   return {
     root, toggle, doors,
     setWheel(name){ wheel = name; refreshWheels(); },
-    dispose(){ parent.remove(scene); scene.traverse(o => o.geometry?.dispose()); },
+    // o carro montado fica guardado: trocar de 4 para 2 portas depois so liga e desliga
+    show(on){
+      scene.visible = on;
+      if(!on) return;
+      Object.assign(state, {farol:false, milha:false, freio:false, seta:null}); // volta fechado e apagado
+      Object.values(pivots).forEach(p => p.target = p.k = 0);
+      last = performance.now(); bind(); sync();
+    },
     setVersion(v){
       setVersion(v);
       const b = document.querySelector('[data-light="milha"]');

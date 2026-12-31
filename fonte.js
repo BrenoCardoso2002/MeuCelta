@@ -71,7 +71,8 @@ function shadow(w, d, stops, y){
   m.rotation.x = -Math.PI/2; m.position.y = y; scene.add(m);
 }
 
-let rig = null, allMeshes = null, version = 'life', wheel = 'original';
+const rigs = {};
+let busy = false, rig = null, allMeshes = null, version = 'life', wheel = 'original';
 const target = new THREE.Vector3(), size = new THREE.Vector3();
 let flight = null;
 const views = {geral:[1,0.34,-1], frente:[0,0.16,-1], lado:[1,0.1,0], traseira:[-0.55,0.28,1]};
@@ -193,7 +194,7 @@ function start(){
   greenE(car);
   const meshes = []; car.traverse(o => o.isMesh && o.visible && meshes.push(o));
   scene.updateMatrixWorld(true);
-  rig = assemble(scene, meshes);
+  rig = rigs[4] = assemble(scene, meshes);
   allMeshes = meshes;
   target.set(0, size.y*0.42 + LIFT*0.6, 0);
   shadow(size.z*2.6, size.z*2.6, [[0,'rgba(120,135,160,.35)'],[0.55,'rgba(70,80,100,.16)'],[1,'rgba(0,0,0,0)']], -0.004);
@@ -209,8 +210,18 @@ function start(){
   document.querySelectorAll('[data-doors]').forEach(b => b.onclick = () => {
     const doors = +b.dataset.doors;
     document.querySelectorAll('[data-doors]').forEach(x => x.classList.toggle('on', x === b));
-    if(doors === rig.doors) return;
-    rig.dispose(); rig = assemble(scene, allMeshes, doors); choose(version);
+    if(busy || doors === rig.doors) return;
+    rig.show(false);
+    const swap = () => {
+      if(rigs[doors]){ rig = rigs[doors]; rig.show(true); } else rig = rigs[doors] = assemble(scene, allMeshes, doors);
+      choose(version);
+    };
+    if(rigs[doors]) return swap();
+    // primeira vez: o carro some e a rodinha gira enquanto monta (ela gira mesmo com a pagina ocupada)
+    busy = true; $('wait').hidden = false;
+    requestAnimationFrame(() => setTimeout(() => {
+      try{ swap(); rig.update(); renderer.render(scene, camera); } finally { busy = false; $('wait').hidden = true; }
+    }, 30));
   });
   buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
   choose('life');
