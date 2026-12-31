@@ -1,8 +1,14 @@
 /* Monta o carro articulado, as luzes e os botoes. */
 import * as THREE from 'three';
 import {PANELS, split, toGroup, doorShape} from './pecas.js';
-import {engine, trunk, brakes} from './mecanica.js';
+import {engine, trunk, brakes, wheelWells} from './mecanica.js';
 import {versions} from './versoes.js';
+import {depthMap} from './depth.js';
+import {sportWheels} from './rodas.js';
+import {cleanInterior} from './limpeza.js';
+import {doorCard} from './forro.js';
+import {LIFT, lowerWheels} from './altura.js';
+import {warpZ, warpBuckets, quarter} from './duasportas.js';
 
 const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
   portaDD:{at:[0.87,0,-0.90], axis:'y', open:1.05},
@@ -13,14 +19,32 @@ const HINGES = { // eixo da dobradica [x,y,z], eixo de rotacao, angulo aberto
   malas:{at:[0,1.56,1.58], axis:'x', open:-1.25},
 };
 
-export function assemble(scene, meshes){
+export function assemble(parent, meshes, doors = 4){
+  const scene = new THREE.Group(); parent.add(scene); // tudo deste carro fica junto, para poder trocar
   const parts = split(meshes), pivots = {}, lamps = {}, pieces = {paraF:[], paraT:[], retro:[], liga:[], emblemaF:[], vhce:[]}, root = new THREE.Group();
-  root.add(toGroup(parts.corpo), engine(), trunk(), brakes());
+  cleanInterior(parts);
+  const hinges = {...HINGES};
+  if(doors === 2){ // porta de tras e macaneta dela viram parte fixa da lataria
+    delete hinges.portaTD; delete hinges.portaTE;
+    for(const name of ['portaTD','portaTE','macTD','macTE'])
+      for(const [mat, b] of parts[name]){
+        const to = parts.corpo.get(mat) || parts.corpo.set(mat, {pos:[], nor:[]}).get(mat);
+        for(const k of ['pos','nor']) for(const v of b[k]) to[k].push(v);
+        parts[name].delete(mat);
+      }
+    warpBuckets(parts);
+  }
+  if(doors === 2){ const paint = [...parts.corpo.keys()].find(m => m.name.startsWith('Matte__FFFFFFFF')); root.add(quarter(parts.corpo.get(paint), paint)); }
+  lowerWheels(parts);
+  const body = toGroup(parts.corpo);
+  const freios = brakes(); freios.position.y = -LIFT; // os freios acompanham as rodas
+  root.add(body, engine(), trunk(), freios, wheelWells());
   for(const name in PANELS){
     if(/^(retro|mac|vhce)/.test(name)) continue; // entra na porta, logo abaixo
     if(name in pieces){ const g = toGroup(parts[name]); pieces[name].push(...g.children); root.add(g); continue; }
-    if(HINGES[name]){
-      const h = HINGES[name], pivot = new THREE.Group(), inner = toGroup(parts[name]);
+    if(doors === 2 && /^portaT/.test(name)) continue;
+    if(hinges[name]){
+      const h = hinges[name], pivot = new THREE.Group(), inner = toGroup(parts[name]);
       pivot.position.set(...h.at); inner.position.set(-h.at[0], -h.at[1], -h.at[2]);
       inner.traverse(o => o.userData.panel = name);
       pivot.add(inner); root.add(pivot); pivots[name] = {pivot, inner, ...h, k:0, target:0};
@@ -33,20 +57,32 @@ export function assemble(scene, meshes){
     }
   }
   for(const [retro, porta] of [['retroD','portaDD'],['retroE','portaDE'],['macDD','portaDD'],['macDE','portaDE'],['macTD','portaTD'],['macTE','portaTE']]){
+    if(!pivots[porta]) continue;
     const g = toGroup(parts[retro]); pieces.retro.push(...g.children);
     g.traverse(o => o.userData.panel = porta); pivots[porta].inner.add(g);
   }
   const vhce = toGroup(parts.vhce); pieces.vhce.push(...vhce.children);
   vhce.traverse(o => o.userData.panel = 'malas'); pivots.malas.inner.add(vhce);
   // forro interno das portas
-  const trim = new THREE.MeshStandardMaterial({color:0x26282d, roughness:0.85, side:THREE.DoubleSide});
-  for(const [name, i, s] of [['portaDD',0,1],['portaDE',0,-1],['portaTD',1,1],['portaTE',1,-1]]){
-    const geo = new THREE.ShapeGeometry(new THREE.Shape(doorShape[i].map(([z,y]) => new THREE.Vector2(z,y))));
-    const p = geo.attributes.position;
-    for(let k = 0; k < p.count; k++) p.setXYZ(k, s*0.83, p.getY(k), p.getX(k));
-    geo.computeVertexNormals();
-    const m = new THREE.Mesh(geo, trim); m.userData.panel = name; pivots[name].inner.add(m);
+  for(const [name, i, side] of [['portaDD',0,1],['portaDE',0,-1],['portaTD',1,1],['portaTE',1,-1]]){
+    if(!pivots[name]) continue;
+    const card = doorCard(doorShape[i], side, (z,y) => doors === 2 ? warpZ(0.83, y, z) : z);
+    card.traverse(o => o.userData.panel = name); pivots[name].inner.add(card);
   }
+  // amortecedores da tampa, como no carro de verdade
+  const steel = new THREE.MeshStandardMaterial({color:0x17181a, metalness:0.6, roughness:0.35});
+  const struts = [-1,1].map(s => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.011,0.011,1,10), steel); root.add(m);
+    return {m, base:new THREE.Vector3(s*0.575, 1.12, 1.86), top:new THREE.Vector3(s*0.575, 1.30, 1.90).sub(new THREE.Vector3(0,1.56,1.58))}; });
+  const up = new THREE.Vector3(0,1,0), end = new THREE.Vector3();
+  const moveStruts = () => {
+    const {pivot, k} = pivots.malas;
+    for(const t of struts){
+      end.copy(t.top).applyQuaternion(pivot.quaternion).add(pivot.position);
+      const d = end.clone().sub(t.base), len = d.length();
+      t.m.position.copy(t.base).addScaledVector(d, 0.5); t.m.scale.y = len; t.m.quaternion.setFromUnitVectors(up, d.normalize());
+      t.m.visible = k > 0.25;
+    }
+  };
   // haste do capo
   const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008,0.008,0.62,8), new THREE.MeshStandardMaterial({color:0x999ca2, metalness:0.9, roughness:0.3}));
   rod.position.set(0.52,0.98,-1.93); rod.rotation.x = -0.12; rod.visible = false; root.add(rod);
@@ -56,11 +92,10 @@ export function assemble(scene, meshes){
   const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
     const r = g.createRadialGradient(64,64,0,64,64,64); r.addColorStop(0,'rgba(255,255,255,1)'); r.addColorStop(0.18,'rgba(255,255,255,.55)'); r.addColorStop(1,'rgba(255,255,255,0)');
     g.fillStyle = r; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
-  const ray = new THREE.Raycaster();
+  const maps = {true:depthMap(root, true), false:depthMap(root, false)};
   function surface(x, y, front){ // acha a face do para-choque/lente naquele ponto
-    ray.set(new THREE.Vector3(x,y,front ? -6 : 6), new THREE.Vector3(0,0,front ? 1 : -1));
-    const hit = ray.intersectObject(root, true)[0];
-    return new THREE.Vector3(x, y, (hit ? hit.point.z : (front ? -2.15 : 2.15)) + (front ? -0.025 : 0.025));
+    const z = maps[front](x, y) ?? (front ? -2.15 : 2.15);
+    return new THREE.Vector3(x, y, z + (front ? -0.025 : 0.025));
   }
   function glow(pos, color, size){
     const s = new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex, color, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false}));
@@ -68,14 +103,14 @@ export function assemble(scene, meshes){
   }
   function pool(x, z, w, d, color){ // mancha de luz no chao
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w,d), new THREE.MeshBasicMaterial({map:glowTex, color, blending:THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:0.55, toneMapped:false}));
-    m.rotation.x = -Math.PI/2; m.position.set(x,0.006,z); m.visible = false; scene.add(m); return m;
+    m.rotation.x = -Math.PI/2; m.position.set(x,0.006 - LIFT,z); m.visible = false; scene.add(m); return m;
   }
   const lights = {};
   const both = f => [-1,1].map(f);
-  lights.farol = {glows:both(s => glow(surface(s*0.63,0.69,true), 0xfff1cf, 0.55)), pools:both(s => pool(s*0.7,-4.1,1.7,4.2,0xfff1cf))};
+  lights.farol = {glows:both(s => glow(surface(s*0.73,0.70,true), 0xfff1cf, 0.55)), pools:both(s => pool(s*0.7,-4.1,1.7,4.2,0xfff1cf))};
   lights.milha = {glows:both(s => glow(surface(s*0.80,0.32,true), 0xf4f8ff, 0.36)), pools:both(s => pool(s*1.1,-3.1,1.8,2.0,0xdde8ff))};
   lights.setas = {};
-  for(const [s,k] of [[-1,'E'],[1,'D']]) lights.setas[k] = {glows:[glow(surface(s*0.83,0.70,true), 0xff9500, 0.34), glow(surface(s*0.70,1.03,false), 0xff9500, 0.34)], pools:[pool(s*1.05,-2.4,1.0,1.0,0xff8800), pool(s*1.0,2.45,1.0,1.0,0xff8800)]};
+  for(const [s,k] of [[-1,'E'],[1,'D']]) lights.setas[k] = {glows:[glow(surface(s*0.53,0.66,true), 0xff7a00, 0.34), glow(surface(s*0.70,1.03,false), 0xff9500, 0.34)], pools:[pool(s*1.05,-2.4,1.0,1.0,0xff8800), pool(s*1.0,2.45,1.0,1.0,0xff8800)]};
   lights.freio = {glows:both(s => glow(surface(s*0.72,0.90,false), 0xff1408, 0.46)), pools:both(s => pool(s*0.7,2.85,1.5,1.7,0xff1005))};
 
   // brake light: terceira luz de freio no alto do vidro traseiro, presa na tampa
@@ -83,9 +118,7 @@ export function assemble(scene, meshes){
   brakeLight.add(new THREE.Mesh(new THREE.BoxGeometry(0.23,0.038,0.022), new THREE.MeshStandardMaterial({color:0x101012, roughness:0.5})));
   const lens = new THREE.Mesh(new THREE.BoxGeometry(0.19,0.022,0.012), led); lens.position.z = 0.009; brakeLight.add(lens);
   const halo = glow(new THREE.Vector3(0,0,0.035), 0xff0000, 0.34); halo.scale.set(0.46,0.2,1); brakeLight.add(halo);
-  ray.set(new THREE.Vector3(0,1.465,6), new THREE.Vector3(0,0,-1));
-  const glassHit = ray.intersectObject(pivots.malas.inner, true)[0];
-  brakeLight.position.set(0, 1.465, (glassHit ? glassHit.point.z : 1.72) + 0.008);
+  brakeLight.position.set(0, 1.465, (depthMap(pivots.malas.inner, false)(0, 1.465) ?? 1.72) + 0.008);
   brakeLight.traverse(o => o.userData.panel = 'malas');
   pivots.malas.inner.add(brakeLight);
 
@@ -123,20 +156,25 @@ export function assemble(scene, meshes){
     for(const k of ['E','D']){
       const on = blink && (state.seta === k || state.seta === 'alerta');
       show(lights.setas[k], on);
-      paintLens('setaF'+k, 0xff9500, on ? 1.6 : 0); paintLens('setaT'+k, 0xff9500, on ? 1.6 : 0);
+      paintLens('setaF'+k, 0xff7000, on ? 1.15 : 0); paintLens('setaT'+k, 0xff9500, on ? 1.6 : 0);
       paintLens('farol'+k, 0xfff3d6, state.farol ? 1.5 : 0);
       paintLens('freio'+k, 0xff1005, state.freio ? 1.4 : state.farol ? 0.45 : 0); // lanterna fraca junto com o farol
     }
   }
 
-  const setVersion = versions(root, pivots.malas.inner, pieces, brakeLight);
+  const applyVersion = versions(root, pivots.malas.inner, pieces, brakeLight);
+  const sport = sportWheels(); sport.group.position.y = -LIFT; root.add(sport.group); // depois das medicoes da frente
+  let current = 'life', wheel = 'original';
+  const refreshWheels = () => { applyVersion(current, wheel === 'original'); sport.set(wheel); };
+  const setVersion = v => { current = v; refreshWheels(); };
 
   /* --- botoes e clique --- */
   const buttons = [...document.querySelectorAll('[data-light],[data-open]')];
+  buttons.forEach(b => b.hidden = /^portaT/.test(b.dataset.open) && doors === 2);
   const sync = () => buttons.forEach(b => {
     const l = b.dataset.light, o = b.dataset.open;
     const on = l ? (l.startsWith('seta:') ? state.seta === l.slice(5) : state[l])
-                 : o === 'tudo' ? Object.values(pivots).every(p => p.target) : !!pivots[o].target;
+                 : o === 'tudo' ? Object.values(pivots).every(p => p.target) : !!pivots[o]?.target;
     b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on);
   });
   const toggle = name => { pivots[name].target = pivots[name].target ? 0 : 1; sync(); };
@@ -150,9 +188,13 @@ export function assemble(scene, meshes){
     sync();
   });
 
+  sync();
+  scene.position.y = LIFT; scene.updateMatrixWorld(true); // so depois de medir tudo
   let last = performance.now();
   return {
-    root, toggle,
+    root, toggle, doors,
+    setWheel(name){ wheel = name; refreshWheels(); },
+    dispose(){ parent.remove(scene); scene.traverse(o => o.geometry?.dispose()); },
     setVersion(v){
       setVersion(v);
       const b = document.querySelector('[data-light="milha"]');
@@ -167,6 +209,7 @@ export function assemble(scene, meshes){
         p.pivot.rotation[p.axis] = p.open * p.k*p.k*(3-2*p.k);
       }
       rod.visible = pivots.capo.k > 0.98;
+      moveStruts();
       refresh(now);
     },
   };

@@ -4,6 +4,7 @@ import {ColladaLoader} from 'three/examples/jsm/loaders/ColladaLoader.js';
 import {RoomEnvironment} from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {gunzipSync, strFromU8} from 'fflate';
 import {assemble} from './extras.js';
+import {LIFT} from './altura.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
@@ -14,19 +15,35 @@ const scene = new THREE.Scene();
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.75;
 const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(3,6,-4); scene.add(sun);
-const camera = new THREE.PerspectiveCamera(30, 1, 0.05, 200);
+const camera = new THREE.PerspectiveCamera(30, 1, 0.25, 80);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 controls.maxPolarAngle = Math.PI * 0.49; // nao passa por baixo do chao
 controls.autoRotateSpeed = 0.9;
 
 /* materiais pelo nome que veio do SketchUp */
+/* o avesso da lataria (o lado virado para a cabine) aparece como acabamento cinza, nao na cor do carro.
+   A conta usa as coordenadas da propria peca, entao vale tambem com a porta aberta. */
+function insideFace(shader){
+  shader.vertexShader = 'varying vec3 vPeca;\nvarying vec3 vOlho;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n vPeca = position; vOlho = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;');
+  shader.fragmentShader = 'varying vec3 vPeca;\nvarying vec3 vOlho;\n' + shader.fragmentShader.replace('#include <dithering_fragment>',
+    `#include <dithering_fragment>
+     if(abs(vPeca.x) < 0.9 && vPeca.y > 0.22 && vPeca.y < 1.75 && vPeca.z > -1.06 && vPeca.z < 2.3){
+       vec3 n = normalize(cross(dFdx(vPeca), dFdy(vPeca)));
+       if(dot(n, vOlho - vPeca) * dot(n, vec3(0.0, 0.95, 0.3) - vPeca) > 0.0)
+         gl_FragColor = vec4(vec3(0.17, 0.176, 0.19) * (0.65 + 0.5*abs(dot(n, vec3(0.3, 0.8, 0.5)))), 1.0);
+     }`);
+}
 const paint = new THREE.MeshPhysicalMaterial({name:'Matte__FFFFFFFF_pintura', color:0xb9bec4, metalness:0.75, roughness:0.32, clearcoat:1, clearcoatRoughness:0.04, side:THREE.DoubleSide});
+paint.onBeforeCompile = insideFace;
+const glasses = [];
+const glass = opacity => glasses.forEach(m => m.opacity = opacity);
 function upgrade(old){
   const n = old.name, base = {name:n, color:old.color, side:THREE.DoubleSide};
   if(n.startsWith('Matte__FFFFFFFF')) return paint;
-  if(n.startsWith('Translucent_Glass')) return new THREE.MeshPhysicalMaterial({...base, color:n.endsWith('Green') ? 0xdfe8f0 : 0x2a333b, metalness:0.2, roughness:0.03, transparent:true, opacity:0.45, depthWrite:false});
-  if(n === 'Matte__FF141414') return new THREE.MeshStandardMaterial({...base, color:0x0c0c0d, roughness:0.72, envMapIntensity:0.5});
+  if(n.startsWith('Translucent_Glass')) return glasses[glasses.push(new THREE.MeshPhysicalMaterial({...base, color:n.endsWith('Green') ? 0xdfe8f0 : 0x2a333b, metalness:0.2, roughness:0.03, transparent:true, opacity:0.45, depthWrite:false})) - 1];
+  if(n === 'Matte__FF141414') return new THREE.MeshStandardMaterial({...base, color:0x0c0c0d, roughness:0.72, envMapIntensity:0.5, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:4});
   if(n === '__auto_4') return new THREE.MeshStandardMaterial({...base, color:0xc4c6ca, metalness:0.95, roughness:0.28});
   if(n.startsWith('vehiclelights') || n === '__auto_7') return new THREE.MeshPhysicalMaterial({...base, roughness:0.08, clearcoat:1});
   return new THREE.MeshStandardMaterial({...base, metalness:0.25, roughness:0.4});
@@ -54,7 +71,7 @@ function shadow(w, d, stops, y){
   m.rotation.x = -Math.PI/2; m.position.y = y; scene.add(m);
 }
 
-let rig = null;
+let rig = null, allMeshes = null, version = 'life', wheel = 'original';
 const target = new THREE.Vector3(), size = new THREE.Vector3();
 let flight = null;
 const views = {geral:[1,0.34,-1], frente:[0,0.16,-1], lado:[1,0.1,0], traseira:[-0.55,0.28,1]};
@@ -76,19 +93,70 @@ function go(name, instant){
 }
 function spin(on){ controls.autoRotate = on; $('spin').classList.toggle('on', on); }
 
-function resize(){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight;
+function resize(){
+  if(seat){ renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix(); return; } renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth/innerHeight;
   // com o painel a direita, desloca o carro um pouco para a esquerda
   // no celular, sobe o carro quando a gaveta de controles esta aberta
-  document.body.style.setProperty('--dock', document.querySelector('.dock').offsetHeight + 'px');
-  const open = document.body.classList.contains('open');
-  camera.setViewOffset(innerWidth, innerHeight, innerWidth > 900 ? 105 : 0, innerWidth > 900 ? 0 : open ? innerHeight*0.2 : 0, innerWidth, innerHeight);
+  const dock = document.querySelector('.dock').offsetHeight;
+  document.body.style.setProperty('--dock', dock + 'px');
+  const open = !document.body.classList.contains('no-panel') && !document.body.classList.contains('clean');
+  const wide = innerWidth > 900;
+  camera.setViewOffset(innerWidth, innerHeight, wide && open ? 105 : 0, !wide && open ? innerHeight*0.2 : 0, innerWidth, innerHeight);
   camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
-$('menu').onclick = () => {
-  const open = document.body.classList.toggle('open');
-  $('menu').setAttribute('aria-expanded', open); $('menu').textContent = open ? 'Fechar' : 'Luzes e portas';
+
+/* menus que dao para esconder */
+if(innerWidth <= 900) document.body.classList.add('no-panel');
+function chrome(){
+  const cls = document.body.classList;
+  $('tPanel').setAttribute('aria-pressed', !cls.contains('no-panel')); $('tDock').setAttribute('aria-pressed', !cls.contains('no-dock'));
+  $('tClean').textContent = cls.contains('clean') ? '☰ Mostrar menus' : '✕ Esconder tudo';
   resize();
-};
+}
+$('tPanel').onclick = () => { document.body.classList.toggle('no-panel'); chrome(); };
+$('tDock').onclick = () => { document.body.classList.toggle('no-dock'); chrome(); };
+$('tClean').onclick = () => { document.body.classList.toggle('clean'); chrome(); };
+
+/* ver de dentro, sentado em cada banco: a camera fica parada e voce arrasta para olhar */
+const SEATS = {motorista:[-0.345,1.30,0.20], passageiro:[0.345,1.30,0.20], trasE:[-0.34,1.27,1.02], trasD:[0.34,1.27,1.02]};
+let seat = null, yaw = 0, pitch = 0, before = '';
+const dome = new THREE.PointLight(0xfff0dc, 0, 3, 1.5); dome.position.set(0,1.42 + LIFT,0.3); scene.add(dome);
+function enter(name){
+  if(!rig) return;
+  if(!seat){ // entrando: tira os menus da frente (dao para chamar de volta)
+    before = document.body.className; document.body.classList.add('no-panel', 'no-dock'); chrome(); }
+  seat = name; yaw = 0; pitch = -0.22; flight = null; spin(false); controls.enabled = false;
+  camera.clearViewOffset(); camera.fov = innerWidth < innerHeight ? 88 : 68; camera.near = 0.03; dome.intensity = 0.7; glass(0.16);
+  document.body.classList.add('inside');
+  document.querySelectorAll('[data-seat]').forEach(b => b.classList.toggle('on', b.dataset.seat === name));
+  document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on'));
+  resize();
+}
+function leave(){
+  if(!seat) return;
+  seat = null; controls.enabled = true; camera.fov = 30; camera.near = 0.25; dome.intensity = 0; glass(0.45);
+  document.body.className = before; chrome(); go('geral', true);
+}
+$('enter').onclick = () => enter('motorista');
+$('leave').onclick = leave;
+document.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => enter(b.dataset.seat));
+addEventListener('keydown', e => e.key === 'Escape' && leave());
+const fingers = new Map();
+const zoomSeat = k => { camera.fov = Math.max(35, Math.min(95, camera.fov*k)); camera.updateProjectionMatrix(); };
+renderer.domElement.addEventListener('wheel', e => { if(seat) zoomSeat(e.deltaY > 0 ? 1.07 : 0.93); }, {passive:true});
+renderer.domElement.addEventListener('pointerdown', e => { fingers.set(e.pointerId, [e.clientX, e.clientY]); renderer.domElement.setPointerCapture(e.pointerId); });
+for(const t of ['pointerup','pointercancel']) renderer.domElement.addEventListener(t, e => fingers.delete(e.pointerId));
+renderer.domElement.addEventListener('pointermove', e => {
+  const last = fingers.get(e.pointerId); if(!seat || !last) return;
+  const dx = e.clientX - last[0], dy = e.clientY - last[1];
+  if(fingers.size > 1){ // pinca
+    const other = [...fingers].find(([id]) => id !== e.pointerId)[1];
+    zoomSeat(Math.hypot(last[0]-other[0], last[1]-other[1]) / Math.max(1, Math.hypot(e.clientX-other[0], e.clientY-other[1])));
+  } else {
+    const k = THREE.MathUtils.degToRad(camera.fov) / innerHeight;
+    yaw += dx*k; pitch = Math.max(-1.2, Math.min(1.2, pitch + dy*k));
+  }
+  fingers.set(e.pointerId, [e.clientX, e.clientY]);
+});
 
 /* O "E" do emblema VHCE vem preto (mesmo material dos pneus); no carro real ele e verde.
    Separa so os triangulos dentro da caixa da letra e pinta. */
@@ -124,17 +192,24 @@ function start(){
   const meshes = []; car.traverse(o => o.isMesh && o.visible && meshes.push(o));
   scene.updateMatrixWorld(true);
   rig = assemble(scene, meshes);
-  target.set(0, size.y*0.42, 0);
+  allMeshes = meshes;
+  target.set(0, size.y*0.42 + LIFT*0.6, 0);
   shadow(size.z*2.6, size.z*2.6, [[0,'rgba(120,135,160,.35)'],[0.55,'rgba(70,80,100,.16)'],[1,'rgba(0,0,0,0)']], -0.004);
   shadow(size.x*1.55, size.z*1.3, [[0,'rgba(0,0,0,.85)'],[0.55,'rgba(0,0,0,.6)'],[1,'rgba(0,0,0,0)']], 0.001);
   const nomes = {life:['Life','2006–2011'], '2012':['','2012']};
   const buttons = [...document.querySelectorAll('[data-version]')];
   const choose = v => {
-    rig.setVersion(v);
+    version = v; rig.setVersion(v); rig.setWheel(wheel);
     buttons.forEach(b => b.classList.toggle('on', b.dataset.version === v));
     $('title').innerHTML = '<b>Celta</b> ' + (nomes[v][0] ? nomes[v][0] : nomes[v][1]);
-    $('years').textContent = nomes[v][0] ? 'Geração ' + nomes[v][1] : 'Frente reestilizada';
+    $('years').textContent = (nomes[v][0] ? 'Geração ' + nomes[v][1] : 'Frente reestilizada') + ' · ' + rig.doors + ' portas';
   };
+  document.querySelectorAll('[data-doors]').forEach(b => b.onclick = () => {
+    const doors = +b.dataset.doors;
+    document.querySelectorAll('[data-doors]').forEach(x => x.classList.toggle('on', x === b));
+    if(doors === rig.doors) return;
+    rig.dispose(); rig = assemble(scene, allMeshes, doors); choose(version);
+  });
   buttons.forEach(b => b.onclick = () => choose(b.dataset.version));
   choose('life');
   go('geral', true); spin(true);
@@ -145,8 +220,11 @@ function start(){
       camera.position.setFromSphericalCoords(a.radius+(b.radius-a.radius)*e, a.phi+(b.phi-a.phi)*e, a.theta+(b.theta-a.theta)*e).add(controls.target);
       if(k === 1) flight = null;
     }
-    rig.update(); controls.update(); renderer.render(scene, camera);
+    rig.update();
+    if(seat){ camera.position.set(...SEATS[seat]); camera.position.y += LIFT; camera.rotation.set(pitch, yaw, 0, 'YXZ'); } else controls.update();
+    renderer.render(scene, camera);
   });
+  chrome();
   $('loading').classList.add('gone');
 }
 
@@ -159,13 +237,14 @@ renderer.domElement.addEventListener('pointerup', e => {
   if(e.button !== 0 || !down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
   const name = panelUnder(e); if(name){ spin(false); rig.toggle(name); }
 });
+addEventListener('resize', resize);
 renderer.domElement.addEventListener('pointermove', e => { if(!e.buttons) renderer.domElement.style.cursor = panelUnder(e) ? 'pointer' : ''; });
 
 controls.addEventListener('start', () => { flight = null; spin(false); document.querySelectorAll('[data-view]').forEach(b => b.classList.remove('on')); });
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => {
   // clicar em Lado de novo, ja estando nele, mostra o outro lado
   if(b.dataset.view === 'lado' && b.classList.contains('on')) views.lado[0] *= -1;
-  spin(false); go(b.dataset.view);
+  leave(); spin(false); go(b.dataset.view);
 });
 document.querySelectorAll('[data-color]').forEach(b => {
   b.style.background = b.dataset.color;
@@ -176,5 +255,9 @@ document.querySelectorAll('[data-color]').forEach(b => {
     $('colorName').textContent = b.title;
   };
 });
-$('spin').onclick = () => spin(!controls.autoRotate);
+document.querySelectorAll('[data-wheel]').forEach(b => b.onclick = () => {
+  wheel = b.dataset.wheel; rig?.setWheel(wheel);
+  document.querySelectorAll('[data-wheel]').forEach(x => x.classList.toggle('on', x === b));
+});
+$('spin').onclick = () => { leave(); spin(!controls.autoRotate); };
 setTimeout(() => { try { start(); } catch(e) { console.error(e); $('loading').textContent = 'Não consegui carregar o carro: ' + e.message; } }, 60);

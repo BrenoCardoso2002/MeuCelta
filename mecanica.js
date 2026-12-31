@@ -31,12 +31,17 @@ export function engine(){
 }
 
 export function trunk(){
-  const g = new THREE.Group(), carpet = std(0x23252a,0,0.95);
-  add(g, box(1.14,0.02,0.6), carpet, 0,0.56,1.82);
-  add(g, box(1.14,0.40,0.02), carpet, 0,0.76,1.52);
-  for(const x of [-0.57,0.57]) add(g, box(0.02,0.28,0.6), carpet, x,0.71,1.82);
-  add(g, box(1.14,0.1,0.02), carpet, 0,0.615,2.12);
-  add(g, new THREE.TorusGeometry(0.11,0.012,8,32), std(0x3a3d44), 0,0.575,1.82, Math.PI/2); // tampa do estepe
+  const g = new THREE.Group(), carpet = std(0x232428,0,0.95), board = std(0x34363b,0,0.9), rubber = std(0x101112,0,0.8);
+  add(g, box(1.16,0.02,0.64), carpet, 0,0.555,1.77);                      // assoalho
+  add(g, box(1.20,0.52,0.03), carpet, 0,0.81,1.45);                       // costas do banco traseiro
+  for(const x of [-0.59,0.59]){
+    add(g, box(0.03,0.36,0.62), carpet, x,0.73,1.77);                     // laterais
+    add(g, box(0.10,0.20,0.34), carpet, x*0.89,0.66,1.70);                // caixa de roda por dentro
+  }
+  add(g, box(1.16,0.14,0.03), board, 0,0.625,2.085);                      // borda de carga
+  add(g, box(1.16,0.03,0.05), rubber, 0,0.70,2.09);                       // borracha
+  add(g, box(1.14,0.035,0.50), board, 0,1.075,1.70);                      // tampao
+  add(g, new THREE.TorusGeometry(0.11,0.012,8,32), std(0x3a3d44), 0,0.57,1.80, Math.PI/2); // tampa do estepe
   return g;
 }
 
@@ -53,6 +58,17 @@ export function brakes(){
     caliper.rotateZ(Math.PI - 0.55); g.add(caliper);
     add(g, cyl(0.15,0.09,40), dark, s*0.79,y,1.648, 0,0,Math.PI/2);
     add(g, new THREE.TorusGeometry(0.11,0.008,8,40), iron, s*0.838,y,1.648, 0,Math.PI/2);
+  }
+  return g;
+}
+
+/* forro das caixas de roda: tampa o miolo bagunçado do modelo atras das rodas */
+export function wheelWells(){
+  const g = new THREE.Group(), black = new THREE.MeshBasicMaterial({color:0x08080a, side:THREE.DoubleSide});
+  const r = 0.412, from = -0.3, arc = Math.PI + 0.6;
+  for(const s of [-1,1]) for(const z of [-1.466, 1.648]){
+    add(g, new THREE.CylinderGeometry(r, r, 0.19, 48, 1, true, from, arc), black, s*0.755, 0.334, z, 0, 0, Math.PI/2);
+    add(g, new THREE.CircleGeometry(r, 48, from, arc), black, s*0.66, 0.334, z, 0, Math.PI/2);
   }
   return g;
 }

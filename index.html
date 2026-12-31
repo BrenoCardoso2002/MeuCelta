@@ -31,16 +31,33 @@ button[data-color].on{box-shadow:0 0 0 2px #12151b,0 0 0 4px #d9b45a}
 .panel div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .panel button{border:1px solid #ffffff22;border-radius:10px;padding:7px 4px;font-size:13px}
 .panel .wide{grid-column:span 2}
-.menu{display:none}
 button{white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+[hidden]{display:none!important}
+.toolbar,.seats{position:fixed;display:flex;gap:6px;z-index:3;padding:5px;border-radius:999px;background:#12151bb0;border:1px solid #ffffff22;backdrop-filter:blur(14px)}
+.toolbar{top:18px;right:22px}
+.toolbar button,.seats button{font-size:13px;padding:7px 12px}
+.toolbar button[aria-pressed="true"]{background:#ffffff24}
+.seats{display:none;left:50%;top:74px;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100% - 16px);border-radius:22px}
+#enter{border:1px solid #d9b45a;color:#f2d590}
+body.no-panel .panel,body.no-dock .dock,body.clean .panel,body.clean .dock,body.clean header{display:none}
+body.inside .seats{display:flex}
+body.inside header{display:none}
 @media(max-width:900px){
-  .menu{display:block;position:fixed;top:18px;right:14px;z-index:2;border:1px solid #ffffff33;background:#ffffff14;backdrop-filter:blur(14px)}
-  .panel{display:none;top:auto;bottom:calc(var(--dock,130px) + 18px);right:8px;left:8px;width:auto;transform:none;max-height:40vh;padding:10px}
-  body.open .panel{display:block}
+  .toolbar{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(var(--dock,0px) + 16px);white-space:nowrap}
+  body.no-dock .toolbar,body.clean .toolbar{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .panel{top:auto;bottom:calc(var(--dock,0px) + 68px);right:8px;left:8px;width:auto;transform:none;max-height:40vh;padding:10px}
+  body.no-dock .panel{bottom:64px}
   .panel h2{margin:2px 4px 6px}.panel h2:not(:first-child){margin-top:8px}
   .panel div{grid-template-columns:repeat(4,1fr)}
   .panel button{font-size:12px;padding:8px 2px}
+  .seats{top:12px}
+  body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
 }
+body.clean .toolbar #tPanel,body.clean .toolbar #tDock{display:none}
+.wheels small{color:#aab3c3}
+.wheels i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;border:1px solid #ffffff66}
+@media(max-width:700px){.wheels small{display:none}.wheels i{margin-right:4px}.dock .wheels button{padding:7px 8px}}
+.row{display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 40px)}
 .versions{display:inline-flex;gap:4px;margin-top:12px;padding:4px;border-radius:999px;background:#ffffff12;border:1px solid #ffffff1f;pointer-events:auto}
 @media(max-width:700px){header p{display:none}.versions{margin-top:10px}.versions button{padding:6px 12px;font-size:13px}}
 button:disabled{opacity:.35;cursor:default;background:transparent}
@@ -54,13 +71,30 @@ button:disabled{opacity:.35;cursor:default;background:transparent}
   <small>CHEVROLET</small>
   <h1 id="title"><b>Celta</b> Life</h1>
   <p id="years">Geração 2006–2011</p>
-  <div class="versions">
-    <button data-version="life">Life</button>
-    <button data-version="2012">2012</button>
+  <div class="row">
+    <div class="versions">
+      <button data-version="life">Life</button>
+      <button data-version="2012">2012</button>
+    </div>
+    <div class="versions">
+      <button data-doors="4" class="on">4 portas</button>
+      <button data-doors="2">2 portas</button>
+    </div>
   </div>
 </header>
 <div id="loading">Carregando</div>
-<button class="menu" id="menu" aria-expanded="false">Luzes e portas</button>
+<div class="toolbar">
+  <button id="tPanel">Luzes e portas</button>
+  <button id="tDock">Cores e vistas</button>
+  <button id="tClean">✕ Esconder tudo</button>
+</div>
+<div class="seats">
+  <button data-seat="motorista">Motorista</button>
+  <button data-seat="passageiro">Passageiro</button>
+  <button data-seat="trasE">Atrás esq.</button>
+  <button data-seat="trasD">Atrás dir.</button>
+  <button id="leave">Sair do carro</button>
+</div>
 <aside class="panel">
   <h2>Luzes</h2>
   <div>
@@ -90,6 +124,13 @@ button:disabled{opacity:.35;cursor:default;background:transparent}
     <button data-color="#b3101c" title="Vermelho"></button>
     <span id="colorName">Prata</span>
   </div>
+  <div class="group wheels">
+    <small>Rodas</small>
+    <button data-wheel="original" class="on">Original</button>
+    <button data-wheel="bronze"><i style="background:#8a6a46"></i>Bronze</button>
+    <button data-wheel="grafite"><i style="background:#60656d"></i>Grafite</button>
+    <button data-wheel="prata"><i style="background:#c9ccd1"></i>Prata</button>
+  </div>
   <div class="group">
     <button data-view="geral">Geral</button>
     <button data-view="frente">Frente</button>
@@ -97,6 +138,7 @@ button:disabled{opacity:.35;cursor:default;background:transparent}
     <button data-view="traseira">Traseira</button>
     <button id="spin">⟳ Girar</button>
   </div>
+  <button id="enter">Entrar no carro</button>
 </nav>
 <script src="realista.js"></script>
 <script src="app.js"></script>
