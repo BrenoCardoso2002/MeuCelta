@@ -64,6 +64,15 @@ button:disabled{opacity:.35;cursor:default;background:transparent}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;letter-spacing:.3em;text-transform:uppercase;color:#aab3c3;transition:opacity .6s;pointer-events:none}
 #loading.gone{opacity:0}
 @media(max-width:700px){header{top:18px;left:20px}header h1{font-size:36px}header p{display:none}.dock{gap:8px;bottom:8px;padding:10px 8px;bottom:calc(8px + env(safe-area-inset-bottom))}.dock .group{gap:4px}.dock button:not([data-color]){padding:7px 9px;font-size:13px}#colorName{display:none}}
+/* selo "Powered by Netlify": fica preso no canto de baixo, entao os menus sobem */
+body:has(#nl-badge-frame){--badge:46px}
+body:has(#nl-badge-frame) .dock{bottom:calc(var(--badge) + env(safe-area-inset-bottom))}
+@media(max-width:900px){
+  .toolbar,body.no-dock .toolbar,body.clean .toolbar{bottom:calc(var(--dock,0px) + var(--badge,8px) + 8px + env(safe-area-inset-bottom))}
+  body.no-dock .toolbar,body.clean .toolbar{bottom:calc(var(--badge,10px) + env(safe-area-inset-bottom))}
+  .panel{bottom:calc(var(--dock,0px) + var(--badge,8px) + 60px + env(safe-area-inset-bottom))}
+  body.no-dock .panel{bottom:calc(var(--badge,10px) + 54px + env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>

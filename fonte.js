@@ -78,7 +78,7 @@ const views = {geral:[1,0.34,-1], frente:[0,0.16,-1], lado:[1,0.1,0], traseira:[
 function viewPosition(name){
   const aspect = innerWidth/innerHeight, tan = Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
   const radius = size.length()/2;
-  const dist = radius / (tan * Math.min(aspect, 1.45)) * 1.05;
+  const dist = radius / (tan * Math.min(aspect, 1.45)) * (aspect < 0.8 ? 0.92 : 1.05); // em pe o carro ocupa a largura toda
   return new THREE.Vector3(...views[name]).normalize().multiplyScalar(dist).add(target);
 }
 function go(name, instant){
@@ -112,8 +112,10 @@ function chrome(){
   $('tClean').textContent = cls.contains('clean') ? '☰ Mostrar menus' : '✕ Esconder tudo';
   resize();
 }
-$('tPanel').onclick = () => { document.body.classList.toggle('no-panel'); chrome(); };
-$('tDock').onclick = () => { document.body.classList.toggle('no-dock'); chrome(); };
+// no celular so cabe um menu por vez: abrir um fecha o outro
+function menu(own, other){ const cls = document.body.classList; if(!cls.toggle(own) && innerWidth <= 900) cls.add(other); chrome(); }
+$('tPanel').onclick = () => menu('no-panel', 'no-dock');
+$('tDock').onclick = () => menu('no-dock', 'no-panel');
 $('tClean').onclick = () => { document.body.classList.toggle('clean'); chrome(); };
 
 /* ver de dentro, sentado em cada banco: a camera fica parada e voce arrasta para olhar */
@@ -221,6 +223,9 @@ function start(){
       if(k === 1) flight = null;
     }
     rig.update();
+    // longe do carro, afasta o plano de corte: no celular a profundidade tem pouca precisao
+    // e o acabamento de dentro vazava pela lataria em pontinhos
+    if(!seat){ const near = Math.max(0.25, camera.position.distanceTo(controls.target) - 6); if(Math.abs(near - camera.near) > 0.05){ camera.near = near; camera.updateProjectionMatrix(); } }
     if(seat){ camera.position.set(...SEATS[seat]); camera.position.y += LIFT; camera.rotation.set(pitch, yaw, 0, 'YXZ'); } else controls.update();
     renderer.render(scene, camera);
   });
